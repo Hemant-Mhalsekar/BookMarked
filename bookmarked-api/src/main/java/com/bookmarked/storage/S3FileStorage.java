@@ -3,6 +3,7 @@ package com.bookmarked.storage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
@@ -37,6 +38,7 @@ public class S3FileStorage implements FileStorage, DisposableBean {
     private final S3Client s3;
     private final String bucket;
 
+    @Autowired   // the constructor Spring uses; the other one is for tests
     public S3FileStorage(StorageProperties props) {
         this(client(props.s3()), props.s3().bucket());
         log.info("Private file storage in bucket {} at {}", bucket, props.s3().endpoint());
