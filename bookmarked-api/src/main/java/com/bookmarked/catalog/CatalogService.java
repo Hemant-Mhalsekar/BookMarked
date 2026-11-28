@@ -35,14 +35,18 @@ public class CatalogService {
     private final BookRepository books;
     private final CategoryRepository categories;
 
-    public CatalogService(BookRepository books, CategoryRepository categories) {
+    private final boolean fullTextSearch;
+
+    public CatalogService(BookRepository books, CategoryRepository categories,
+                          @org.springframework.beans.factory.annotation.Value("${app.search.full-text:true}") boolean fullTextSearch) {
         this.books = books;
         this.categories = categories;
+        this.fullTextSearch = fullTextSearch;
     }
 
     public PageResponse<BookCard> search(BookSearchCriteria criteria) {
         Set<Long> categoryIds = criteria.categorySlugs().isEmpty() ? null : expandCategories(criteria.categorySlugs());
-        Page<Book> page = books.findAll(BookSpecifications.publicSearch(criteria, categoryIds), criteria.pageable());
+        Page<Book> page = books.findAll(BookSpecifications.publicSearch(criteria, categoryIds, fullTextSearch), criteria.pageable());
         return PageResponse.of(page, BookCard::from);
     }
 

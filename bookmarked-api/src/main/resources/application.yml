@@ -167,3 +167,17 @@ springdoc:
 logging:
   level:
     root: INFO
+
+---
+# TiDB Cloud (free, MySQL-compatible). Use together with prod: SPRING_PROFILES_ACTIVE=prod,tidb
+spring:
+  config:
+    activate:
+      on-profile: tidb
+  flyway:
+    # same schema, written for TiDB: no FULLTEXT index, foreign keys added in separate ALTERs
+    locations: classpath:db/migration-tidb
+app:
+  search:
+    # TiDB has no MATCH ... AGAINST: search title, author, ISBN and description with LIKE
+    full-text: false

@@ -324,10 +324,10 @@ All settings come from environment variables; see [`.env.example`](.env.example)
 Business rules (delivery fee, reservation time, return window…) live in
 `bookmarked-api/src/main/resources/application.yml` under `app.business`.
 
-## Deploying (Render + Vercel + Aiven + Cloudflare R2)
+## Deploying (Render + Vercel + TiDB Cloud + Cloudflare R2)
 
 ```
-browser ──► Vercel (React build)  ── /api/* rewrite ──►  Render (Spring Boot, Docker)  ──► Aiven MySQL
+browser ──► Vercel (React build)  ── /api/* rewrite ──►  Render (Spring Boot, Docker)  ──► TiDB Cloud
    │                                                          │
    └─── e-book uploads and PDF streams, direct ──────────────►├──► Cloudflare R2 (private bucket)
                                                               └──► Brevo SMTP, Razorpay
@@ -340,11 +340,15 @@ and go straight to Render; they carry a Bearer token or a signed link, never the
 All services below have free tiers. Keep every secret in the providers' dashboards: none of them
 goes in the repo.
 
-1. **Database (Aiven for MySQL).** Use a MySQL service (the Developer plan, or an existing free one:
-   Aiven stopped creating free MySQL services in November 2026). In the service's *Databases* tab create
-   a database called `bookmarked`, and copy the host, port, user and password from *Overview*. The JDBC
-   URL is `jdbc:mysql://HOST:PORT/bookmarked?sslMode=REQUIRED&serverTimezone=UTC`. Flyway creates the
-   tables on first start.
+1. **Database (TiDB Cloud Starter, free).** TiDB speaks the MySQL protocol; the `tidb` profile
+   (on in `render.yaml`) runs TiDB versions of the migrations (`db/migration-tidb`: no FULLTEXT index,
+   foreign keys in separate ALTERs) and searches with LIKE instead of `MATCH ... AGAINST`. A CI test runs
+   the store against a TiDB container. Create a Starter instance, open its *SQL Editor* and run
+   `CREATE DATABASE bookmarked CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;`, then *Connect* →
+   *Public endpoint* to get the host, user (it has a prefix, like `abc123.root`) and password. The JDBC URL
+   is `jdbc:mysql://HOST:4000/bookmarked?sslMode=VERIFY_IDENTITY&serverTimezone=UTC`. Flyway creates the
+   tables on first start. With a real MySQL server (e.g. Aiven), set `SPRING_PROFILES_ACTIVE=prod` and use
+   `sslMode=REQUIRED`.
 2. **Files (Cloudflare R2).** Create a bucket (e.g. `bookmarked-files`, leave public access *off*),
    then *Manage R2 API tokens* → a token with *Object Read & Write* on that bucket. Note the access
    key, secret and the S3 endpoint `https://<account-id>.r2.cloudflarestorage.com`.

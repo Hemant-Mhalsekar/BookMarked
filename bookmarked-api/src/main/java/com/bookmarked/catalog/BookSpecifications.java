@@ -35,6 +35,15 @@ public final class BookSpecifications {
      * @param categoryIds the requested categories plus their subcategories; null when not filtering by category
      */
     public static Specification<Book> publicSearch(BookSearchCriteria c, Collection<Long> categoryIds) {
+        return publicSearch(c, categoryIds, true);
+    }
+
+    /**
+     * @param fullText use MySQL's FULLTEXT index (MATCH ... AGAINST) for relevance. Off on databases
+     *                 without it (TiDB): then the description is matched with LIKE and results keep
+     *                 the requested sort order.
+     */
+    public static Specification<Book> publicSearch(BookSearchCriteria c, Collection<Long> categoryIds, boolean fullText) {
         return (root, query, cb) -> {
             List<Predicate> where = new ArrayList<>();
             where.add(cb.isTrue(root.get("active")));
@@ -42,7 +51,7 @@ public final class BookSpecifications {
 
             Expression<Double> score = null;
             if (c.q() != null) {
-                SearchParts parts = matchQuery(root, query, cb, c.q());
+                SearchParts parts = matchQuery(root, query, cb, c.q(), fullText);
                 where.add(parts.predicate());
                 score = parts.score();
             }
@@ -105,7 +114,8 @@ public final class BookSpecifications {
     }
 
     /** Title contains, author contains, exact ISBN, or full-text match on title + description. */
-    private static SearchParts matchQuery(Root<Book> root, CriteriaQuery<?> query, CriteriaBuilder cb, String q) {
+    private static SearchParts matchQuery(Root<Book> root, CriteriaQuery<?> query, CriteriaBuilder cb, String q,
+                                          boolean fullText) {
         String like = CatalogText.likeContains(q);
         List<Predicate> any = new ArrayList<>();
         any.add(cb.like(cb.lower(root.get("title")), like, CatalogText.LIKE_ESCAPE));
@@ -113,6 +123,10 @@ public final class BookSpecifications {
         CatalogText.normalizeIsbn(q).ifPresent(isbn -> any.add(hasIsbn(root, query, cb, isbn)));
 
         Expression<Double> score = null;
+        if (!fullText) {
+            any.add(cb.like(cb.lower(root.get("description")), like, CatalogText.LIKE_ESCAPE));
+            return new SearchParts(cb.or(any.toArray(Predicate[]::new)), null);
+        }
         Optional<String> terms = CatalogText.booleanFullTextQuery(q);
         if (terms.isPresent()) {
             score = cb.function(MySqlFunctionContributor.MATCH_AGAINST, Double.class,
