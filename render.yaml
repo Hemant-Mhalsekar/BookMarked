@@ -15,12 +15,13 @@ services:
     healthCheckPath: /actuator/health
     autoDeploy: true
     envVars:
+      # prod + tidb: the free TiDB Cloud database. Use just "prod" with a real MySQL server.
       - key: SPRING_PROFILES_ACTIVE
-        value: prod
+        value: prod,tidb
       - key: JAVA_TOOL_OPTIONS
         # the free plan has 512 MB: small thread stacks and the lean serial collector
         value: "-XX:+UseSerialGC -Xss512k -XX:MaxMetaspaceSize=160m"
-      # Database (Aiven for MySQL): jdbc:mysql://HOST:PORT/bookmarked?sslMode=REQUIRED&serverTimezone=UTC
+      # Database (TiDB Cloud Starter): jdbc:mysql://HOST:4000/bookmarked?sslMode=VERIFY_IDENTITY&serverTimezone=UTC
       - key: DB_URL
         sync: false
       - key: DB_USERNAME
