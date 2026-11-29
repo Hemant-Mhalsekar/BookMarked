@@ -27,7 +27,7 @@ export default function AddressesPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight">Saved addresses</h1>
+        <h1 className="text-3xl font-medium tracking-tight">Saved addresses</h1>
         {!editing && addresses.length < MAX_ADDRESSES && (
           <button type="button" className="btn-primary" onClick={() => setEditing('new')}>Add address</button>
         )}

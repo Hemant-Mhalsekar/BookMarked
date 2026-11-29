@@ -48,7 +48,7 @@ export default function AdminCategoriesPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Categories</h1>
+        <h1 className="text-3xl font-medium tracking-tight">Categories</h1>
         <p className="text-sm text-slate-500">
           Two levels: top-level categories and subcategories. Categories are never deleted; deactivating hides them from the store.
         </p>

@@ -100,8 +100,8 @@ function Checkout({ view, buyNow }) {
 
   const s = view.summary
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="text-2xl font-bold tracking-tight">Checkout</h1>
+    <div className="mx-auto max-w-7xl px-4 sm:px-8 py-8">
+      <h1 className="text-3xl font-medium tracking-tight">Checkout</h1>
       <p className="text-sm text-slate-500">{buyNow ? 'Buying now' : `From ${BRAND.cart}`}</p>
 
       <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_340px]">
@@ -252,7 +252,7 @@ function Row({ label, value, tone = '' }) {
 function Empty({ title, text }) {
   return (
     <div className="mx-auto max-w-xl px-4 py-20 text-center">
-      <h1 className="text-2xl font-bold">{title}</h1>
+      <h1 className="text-3xl font-medium">{title}</h1>
       <p className="mt-2 text-slate-600">{text}</p>
       <Link to="/books" className="btn-primary mt-6 inline-flex">Browse books</Link>
     </div>

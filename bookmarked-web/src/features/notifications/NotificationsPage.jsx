@@ -16,7 +16,7 @@ export default function NotificationsPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight">Notifications</h1>
+        <h1 className="text-3xl font-medium tracking-tight">Notifications</h1>
         <button type="button" className="btn-secondary" disabled={marking} onClick={() => markAllRead()}>
           Mark all read
         </button>

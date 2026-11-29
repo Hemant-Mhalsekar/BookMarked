@@ -36,7 +36,7 @@ export default function AdminReturnsPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold tracking-tight">Returns</h1>
+      <h1 className="text-3xl font-medium tracking-tight">Returns</h1>
       <p className="text-sm text-slate-500">7-day returns, refund only. Approve, collect, check the book, then refund.</p>
 
       <div className="mt-4 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Return status">

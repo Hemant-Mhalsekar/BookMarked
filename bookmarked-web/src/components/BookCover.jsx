@@ -1,14 +1,15 @@
 import { useState } from 'react'
 
+// flat editorial colour blocks: [background, text, ribbon]
 const PALETTES = [
-  ['#1e3a8a', '#3b5bdb'],
-  ['#7c2d12', '#c2410c'],
-  ['#14532d', '#15803d'],
-  ['#581c87', '#7e22ce'],
-  ['#0f766e', '#14b8a6'],
-  ['#831843', '#db2777'],
-  ['#334155', '#64748b'],
-  ['#78350f', '#d97706'],
+  ['#789184', '#F8F7F2', '#FFC928'],
+  ['#FFC928', '#251A00', '#1B1C19'],
+  ['#BA1B15', '#FFFFFF', '#FFC928'],
+  ['#8D087C', '#FFFFFF', '#FFC928'],
+  ['#1B1C19', '#F8F7F2', '#F04436'],
+  ['#2F4858', '#F8F7F2', '#FFC928'],
+  ['#F04436', '#FFFFFF', '#1B1C19'],
+  ['#5E6B47', '#F8F7F2', '#FFDAD5'],
 ]
 
 function hash(text) {
@@ -19,7 +20,8 @@ function hash(text) {
 
 /**
  * The book's cover image, or a generated typographic cover when there is none
- * (or it fails to load). Colours are stable per title.
+ * (or it fails to load): a flat colour block with the title set in Playfair.
+ * Colours are stable per title.
  */
 export default function BookCover({ title, author, src, className = '', compact = false }) {
   const [failed, setFailed] = useState(false)
@@ -30,18 +32,17 @@ export default function BookCover({ title, author, src, className = '', compact 
         alt={`Cover of ${title}`}
         loading="lazy"
         onError={() => setFailed(true)}
-        className={`aspect-[2/3] w-full rounded-md object-cover shadow-sm ${className}`}
+        className={`aspect-[2/3] w-full bg-paper-low object-cover ${className}`}
       />
     )
   }
-  const [from, to] = PALETTES[hash(title ?? '') % PALETTES.length]
+  const [bg, fg, ribbon] = PALETTES[hash(title ?? '') % PALETTES.length]
   if (compact) {
     // Thumbnails: colour and ribbon only; text would be unreadable at this size
     return (
       <div role="img" aria-label={`Cover of ${title}`}
-           className={`relative aspect-[2/3] w-full overflow-hidden rounded ${className}`}
-           style={{ background: `linear-gradient(150deg, ${from}, ${to})` }}>
-        <span className="absolute right-1 top-0 h-3 w-1.5 bg-amber-400" />
+           className={`relative aspect-[2/3] w-full overflow-hidden ${className}`} style={{ background: bg }}>
+        <span className="absolute right-1 top-0 h-3 w-1.5" style={{ background: ribbon }} />
       </div>
     )
   }
@@ -49,12 +50,12 @@ export default function BookCover({ title, author, src, className = '', compact 
     <div
       role="img"
       aria-label={`Cover of ${title}`}
-      className={`relative flex aspect-[2/3] w-full flex-col justify-between overflow-hidden rounded-md p-3 text-white shadow-sm ${className}`}
-      style={{ background: `linear-gradient(150deg, ${from}, ${to})` }}
+      className={`relative flex aspect-[2/3] w-full flex-col justify-between overflow-hidden p-[9%] ${className}`}
+      style={{ background: bg, color: fg }}
     >
-      <span className="absolute right-3 top-0 h-8 w-4 bg-amber-400" style={{ clipPath: 'polygon(0 0,100% 0,100% 100%,50% 75%,0 100%)' }} />
-      <p className="line-clamp-4 pr-5 pt-7 font-serif text-sm font-semibold leading-snug sm:text-base">{title}</p>
-      {author && <p className="line-clamp-2 text-[11px] uppercase tracking-wider text-white/80">{author}</p>}
+      <span className="absolute right-[10%] top-0 h-[13%] w-[11%]" style={{ background: ribbon, clipPath: 'polygon(0 0,100% 0,100% 100%,50% 75%,0 100%)' }} />
+      <p className="line-clamp-5 break-words pr-[14%] pt-[16%] font-serif text-[15px] font-medium leading-tight [hyphens:auto] sm:text-lg">{title}</p>
+      {author && <p className="line-clamp-2 text-[10px] font-medium uppercase tracking-[0.16em] opacity-80">{author}</p>}
     </div>
   )
 }

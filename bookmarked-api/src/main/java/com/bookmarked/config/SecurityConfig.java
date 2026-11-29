@@ -52,7 +52,7 @@ public class SecurityConfig {
                 .exceptionHandling(e -> e.authenticationEntryPoint(handlers).accessDeniedHandler(handlers))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/books", "/api/books/**", "/api/categories").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/books", "/api/books/**", "/api/categories", "/api/home", "/api/banners").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/cart/preview").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/webhooks/razorpay").permitAll()
                         // signed, expiring links: the token in the path is the permission
@@ -78,7 +78,7 @@ public class SecurityConfig {
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With", "Idempotency-Key"));
         config.setAllowCredentials(true);
-        config.setExposedHeaders(List.of("Content-Disposition"));
+        config.setExposedHeaders(List.of("Content-Disposition", "X-Request-Id"));
         config.setMaxAge(Duration.ofHours(1));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", config);

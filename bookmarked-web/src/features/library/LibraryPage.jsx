@@ -15,8 +15,8 @@ export default function LibraryPage() {
   if (isLoading) return <FullPageSpinner />
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="text-2xl font-bold tracking-tight">{BRAND.library}</h1>
+    <div className="mx-auto max-w-7xl px-4 sm:px-8 py-8">
+      <h1 className="text-3xl font-medium tracking-tight">{BRAND.library}</h1>
       <p className="text-sm text-slate-500">Your e-books, ready to read in the browser or download.</p>
       <div className="mt-4 space-y-3">
         {error && <Alert type="error">{parseApiError(error).message}</Alert>}

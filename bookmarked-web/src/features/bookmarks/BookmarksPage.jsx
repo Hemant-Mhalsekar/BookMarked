@@ -14,7 +14,7 @@ export default function BookmarksPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
-      <h1 className="text-2xl font-bold tracking-tight">Your {BRAND.wishlist}</h1>
+      <h1 className="text-3xl font-medium tracking-tight">Your {BRAND.wishlist}</h1>
       <p className="text-sm text-slate-500">Books you saved for later.</p>
       {error && <div className="mt-4"><Alert type="error">{parseApiError(error).message}</Alert></div>}
 

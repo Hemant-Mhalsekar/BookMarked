@@ -19,7 +19,7 @@ export default function AdminAuditPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold tracking-tight">Audit log</h1>
+      <h1 className="text-3xl font-medium tracking-tight">Audit log</h1>
       <p className="text-sm text-slate-500">Every change made by staff, including attempts that were refused. Entries can&apos;t be edited or deleted.</p>
       <div className="mt-4 flex flex-wrap items-end gap-3">
         <label className="text-sm">

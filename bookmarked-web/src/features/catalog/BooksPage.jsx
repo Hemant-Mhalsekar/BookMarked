@@ -41,10 +41,10 @@ export default function BooksPage() {
   const count = activeFilterCount(filters)
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
+    <div className="mx-auto max-w-7xl px-4 sm:px-8 py-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{heading}</h1>
+          <h1 className="text-3xl font-medium tracking-tight">{heading}</h1>
           {data && (
             <p className="text-sm text-slate-500">
               {data.totalElements.toLocaleString('en-IN')} {data.totalElements === 1 ? 'book' : 'books'}

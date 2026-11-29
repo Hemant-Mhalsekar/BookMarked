@@ -46,7 +46,7 @@ export default function BookReviews({ slug }) {
 
   return (
     <section id="reviews" className="scroll-mt-24">
-      <h2 className="text-xl font-bold tracking-tight">Ratings &amp; reviews</h2>
+      <h2 className="font-serif text-2xl font-medium tracking-tight">Ratings &amp; reviews</h2>
       <div className="mt-4 grid grid-cols-1 gap-8 md:grid-cols-[260px_1fr]">
         <div className="space-y-4">
           <div>

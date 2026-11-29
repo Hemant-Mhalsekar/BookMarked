@@ -49,7 +49,7 @@ export default function NotificationBell() {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="relative rounded-md p-2 text-brand-100 hover:text-white"
+        className="relative p-2 text-ink/70 transition-colors hover:text-ink"
         aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
         aria-haspopup="true"
         aria-expanded={open}
@@ -58,7 +58,7 @@ export default function NotificationBell() {
           <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
         {unread > 0 && (
-          <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-bold text-slate-900">
+          <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-mustard px-1 text-[10px] font-semibold text-mustard-ink">
             {unread > 99 ? '99+' : unread}
           </span>
         )}

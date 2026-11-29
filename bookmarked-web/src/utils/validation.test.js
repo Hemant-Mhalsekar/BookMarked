@@ -36,7 +36,7 @@ describe('validateSignup', () => {
 describe('parseApiError', () => {
   it('reads the backend error shape', () => {
     const err = { status: 409, data: { error: 'EMAIL_TAKEN', message: 'Taken', fieldErrors: { email: 'x' } } }
-    expect(parseApiError(err)).toEqual({ code: 'EMAIL_TAKEN', message: 'Taken', fieldErrors: { email: 'x' } })
+    expect(parseApiError(err)).toEqual({ code: 'EMAIL_TAKEN', message: 'Taken', fieldErrors: { email: 'x' }, requestId: null })
   })
   it('explains network failures', () => {
     expect(parseApiError({ status: 'FETCH_ERROR' }).code).toBe('NETWORK')

@@ -69,7 +69,7 @@ function BookForm({ existing }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <Link to="/admin/books" className="link text-sm">← Books</Link>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight">{existing ? `Edit “${existing.title}”` : 'Add a book'}</h1>
+          <h1 className="mt-1 text-3xl font-medium tracking-tight">{existing ? `Edit “${existing.title}”` : 'Add a book'}</h1>
         </div>
         <div className="flex gap-2">
           {existing?.active && (

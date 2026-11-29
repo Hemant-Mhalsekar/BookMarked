@@ -48,7 +48,7 @@ export default function AdminHomePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Admin dashboard</h1>
+        <h1 className="text-3xl font-medium tracking-tight">Admin dashboard</h1>
         <p className="text-sm text-slate-600">
           Signed in as <span className="font-medium">{user.fullName}</span> · {user.role.replaceAll('_', ' ').toLowerCase()}
         </p>

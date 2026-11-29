@@ -17,7 +17,7 @@ export default function SecurityPage() {
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-10">
       <div>
         <Link to="/account" className="link text-sm">← My account</Link>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight">Security & sessions</h1>
+        <h1 className="mt-2 text-3xl font-medium tracking-tight">Security & sessions</h1>
       </div>
       <ActiveSessions />
       <ChangePassword />

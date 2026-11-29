@@ -26,7 +26,7 @@ export default function AccountLayout() {
   const user = useSelector(selectUser)
   const links = user?.accountType === 'STAFF' ? STAFF_LINKS : CUSTOMER_LINKS
   return (
-    <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-4 py-6 md:grid-cols-[200px_1fr]">
+    <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-6 md:grid-cols-[200px_1fr]">
       <aside>
         <p className="hidden px-3 text-xs font-semibold uppercase tracking-wider text-slate-500 md:block">My account</p>
         <nav className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 md:mx-0 md:mt-2 md:flex-col md:px-0" aria-label="Account">

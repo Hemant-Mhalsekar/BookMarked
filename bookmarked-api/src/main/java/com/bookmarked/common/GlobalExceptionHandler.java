@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
-import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -41,8 +40,8 @@ public class GlobalExceptionHandler {
         Map<String, String> fields = new LinkedHashMap<>();
         ex.getBindingResult().getFieldErrors()
                 .forEach(fe -> fields.putIfAbsent(fe.getField(), fe.getDefaultMessage()));
-        ApiError body = new ApiError(400, "VALIDATION_FAILED", "Some fields are invalid.", fields,
-                req.getRequestURI(), Instant.now());
+        ApiError body = ApiError.withFields(400, "VALIDATION_FAILED", "Some fields are invalid.", fields,
+                req.getRequestURI());
         return ResponseEntity.badRequest().body(body);
     }
 

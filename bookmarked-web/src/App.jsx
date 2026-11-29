@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { useSelector } from 'react-redux'
-import { Outlet, Route, Routes } from 'react-router-dom'
+import { Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import Footer from './components/Footer'
 import Navbar from './components/Navbar'
 import ProtectedRoute, { GuestOnlyRoute } from './components/ProtectedRoute'
 import AccountPage from './features/account/AccountPage'
@@ -28,6 +29,7 @@ import AcceptInvitePage from './features/auth/AcceptInvitePage'
 import ConfirmEmailChangePage from './features/auth/ConfirmEmailChangePage'
 import GoodbyePage from './features/account/GoodbyePage'
 import AdminInventoryPage from './features/admin/inventory/AdminInventoryPage'
+import AdminBannersPage from './features/admin/banners/AdminBannersPage'
 import AdminOrderPage from './features/admin/orders/AdminOrderPage'
 import AdminOrdersPage from './features/admin/orders/AdminOrdersPage'
 import AdminRefundsPage from './features/admin/orders/AdminRefundsPage'
@@ -62,13 +64,17 @@ function useSessionBootstrap() {
 }
 
 function Layout() {
+  const { pathname } = useLocation()
+  // the reader and the admin are work spaces: no shop footer there
+  const footer = !pathname.startsWith('/admin') && !pathname.includes('/read')
   return (
-    <div className="min-h-screen">
+    <div className="flex min-h-screen flex-col">
       <SessionSync />
       <Navbar />
-      <main>
+      <main className="flex-1">
         <Outlet />
       </main>
+      {footer && <Footer />}
     </div>
   )
 }
@@ -129,6 +135,9 @@ export default function App() {
             <Route element={<ProtectedRoute staffOnly permission="ORDER_READ" />}>
               <Route path="orders" element={<AdminOrdersPage />} />
               <Route path="orders/:orderNumber" element={<AdminOrderPage />} />
+            </Route>
+            <Route element={<ProtectedRoute staffOnly permission="BANNER_MANAGE" />}>
+              <Route path="banners" element={<AdminBannersPage />} />
             </Route>
             <Route element={<ProtectedRoute staffOnly permission="STAFF_MANAGE" />}>
               <Route path="staff" element={<AdminStaffPage />} />

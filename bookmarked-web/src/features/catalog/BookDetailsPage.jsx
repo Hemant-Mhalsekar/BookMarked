@@ -54,7 +54,7 @@ function BookView({ book }) {
 
   const authors = book.authors.map((a) => a.name).join(', ')
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
+    <div className="mx-auto max-w-7xl px-4 sm:px-8 py-8">
       <nav className="text-sm text-slate-500" aria-label="Breadcrumb">
         <Link to="/books" className="hover:text-slate-800">Books</Link>
         {book.categories[0] && (
@@ -71,7 +71,7 @@ function BookView({ book }) {
         </div>
 
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">{book.title}</h1>
+          <h1 className="text-3xl font-medium tracking-tight">{book.title}</h1>
           <p className="mt-1 text-slate-600">
             by{' '}
             {book.authors.map((a, i) => (
