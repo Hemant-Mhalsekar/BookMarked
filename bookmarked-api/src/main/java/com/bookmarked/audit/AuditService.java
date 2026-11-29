@@ -8,8 +8,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.sql.Timestamp;
 import java.time.Clock;
@@ -33,27 +37,52 @@ public class AuditService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final Clock clock;
+    private final TransactionTemplate ownTransaction;
 
-    public AuditService(JdbcTemplate jdbc, ObjectMapper json, Clock clock) {
+    public AuditService(JdbcTemplate jdbc, ObjectMapper json, Clock clock, PlatformTransactionManager transactions) {
         this.jdbc = jdbc;
         this.json = json;
         this.clock = clock;
+        this.ownTransaction = new TransactionTemplate(transactions);
+        this.ownTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     /**
-     * Writes one entry in its own transaction, so it's kept even if the action it
-     * describes failed (failed attempts are worth knowing about too). Never throws.
+     * Writes one entry in its own transaction. Never throws.
+     * <p>
+     * Called inside a transaction, the entry is written once that transaction commits:
+     * a change that rolls back didn't happen (the audit interceptor still logs the
+     * refused request). Writing it in the middle would also block on TiDB, which has
+     * no shared locks: the entry's foreign key to the staff member waits for the lock
+     * the still-open transaction took on that same row (e.g. through
+     * inventory_movements.performed_by).
      */
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void record(long staffId, String action, String entityType, String entityId, Object oldValue,
                        Object newValue, String ip) {
+        String oldJson = toJson(oldValue);
+        String newJson = toJson(newValue);
+        Timestamp at = Timestamp.from(clock.instant());
+        Runnable write = () -> write(staffId, action, entityType, entityId, oldJson, newJson, ip, at);
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    write.run();
+                }
+            });
+        } else {
+            write.run();
+        }
+    }
+
+    private void write(long staffId, String action, String entityType, String entityId, String oldJson,
+                       String newJson, String ip, Timestamp at) {
         try {
-            jdbc.update("""
+            ownTransaction.executeWithoutResult(status -> jdbc.update("""
                     insert into audit_logs (staff_id, action, entity_type, entity_id, old_value, new_value, ip_address, created_at)
                     values (?, ?, ?, ?, ?, ?, ?, ?)
                     """, staffId, cut(action, 60), cut(entityType, 40), cut(entityId == null ? "-" : entityId, 40),
-                    toJson(oldValue), toJson(newValue), ip == null || ip.length() > 45 ? null : ip,
-                    Timestamp.from(clock.instant()));
+                    oldJson, newJson, ip == null || ip.length() > 45 ? null : ip, at));
         } catch (RuntimeException e) {
             log.error("Could not write audit entry {} {} {} by staff {}", action, entityType, entityId, staffId, e);
         }

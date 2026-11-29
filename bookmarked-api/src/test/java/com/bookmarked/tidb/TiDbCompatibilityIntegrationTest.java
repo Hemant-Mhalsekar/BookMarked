@@ -120,9 +120,12 @@ class TiDbCompatibilityIntegrationTest {
                         .content(json.writeValueAsString(Map.of("reason", "RESTOCK", "quantity", 7))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.stock").value(10));
         assertThat(jdbc.queryForObject("""
-                select count(*) from audit_logs where entity_type = 'INVENTORY'
-                and json_extract(new_value, '$.stock') = 10
-                """, Integer.class)).isEqualTo(1);
+                select count(*) from audit_logs where action = 'Inventory.adjust' and entity_id = ?
+                """, Integer.class, String.valueOf(variant))).as("audit entry written").isEqualTo(1);
+        assertThat(jdbc.queryForObject("""
+                select json_unquote(json_extract(new_value, '$.stock')) from audit_logs
+                where action = 'Inventory.adjust' and entity_id = ?
+                """, String.class, String.valueOf(variant))).isEqualTo("10");
 
         // a customer buys two copies with Cash on Delivery
         String email = "reader@tidb.test";
