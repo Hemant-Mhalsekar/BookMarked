@@ -20,6 +20,16 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      # Docker Engine 29 rejects the old API version Testcontainers 1.x starts with. The pom pins
+      # api.version=1.44 for the tests; this also lets the runner's daemon accept older clients.
+      - name: Let the Docker daemon accept Testcontainers 1.x
+        working-directory: .
+        run: |
+          sudo mkdir -p /etc/systemd/system/docker.service.d
+          printf '[Service]\nEnvironment=DOCKER_MIN_API_VERSION=1.24\n' | sudo tee /etc/systemd/system/docker.service.d/min-api-version.conf
+          sudo systemctl daemon-reload
+          sudo systemctl restart docker
+          docker version
       # Unit + Testcontainers integration tests (Docker is available on GitHub runners)
       - run: mvn -B verify
 
