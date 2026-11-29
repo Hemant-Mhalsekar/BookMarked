@@ -19,6 +19,13 @@ public record AppProperties(
         Business business
 ) {
 
+    /** "https://site.app/" and "https://site.app" must mean the same origin (CORS compares exactly). */
+    public AppProperties {
+        if (frontendUrl != null) {
+            frontendUrl = frontendUrl.strip().replaceAll("/+$", "");
+        }
+    }
+
     public record Jwt(String secret, Duration accessTtl, Duration staffAccessTtl, Duration refreshTtl, String issuer) {
     }
 
