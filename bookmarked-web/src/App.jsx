@@ -28,6 +28,7 @@ import AcceptInvitePage from './features/auth/AcceptInvitePage'
 import ConfirmEmailChangePage from './features/auth/ConfirmEmailChangePage'
 import GoodbyePage from './features/account/GoodbyePage'
 import AdminInventoryPage from './features/admin/inventory/AdminInventoryPage'
+import AdminBannersPage from './features/admin/banners/AdminBannersPage'
 import AdminOrderPage from './features/admin/orders/AdminOrderPage'
 import AdminOrdersPage from './features/admin/orders/AdminOrdersPage'
 import AdminRefundsPage from './features/admin/orders/AdminRefundsPage'
@@ -129,6 +130,9 @@ export default function App() {
             <Route element={<ProtectedRoute staffOnly permission="ORDER_READ" />}>
               <Route path="orders" element={<AdminOrdersPage />} />
               <Route path="orders/:orderNumber" element={<AdminOrderPage />} />
+            </Route>
+            <Route element={<ProtectedRoute staffOnly permission="BANNER_MANAGE" />}>
+              <Route path="banners" element={<AdminBannersPage />} />
             </Route>
             <Route element={<ProtectedRoute staffOnly permission="STAFF_MANAGE" />}>
               <Route path="staff" element={<AdminStaffPage />} />

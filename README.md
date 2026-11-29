@@ -318,6 +318,19 @@ your password (it must not belong to another account).
   blocked); addresses, Your Stack, Bookmarks, recently viewed, reading progress and notifications are
   deleted; orders and invoices are kept for tax records. The old email and phone can sign up again.
 
+## Home page, banners and request ids
+
+- **`GET /api/home`** returns banners and every home row (featured, new arrivals, best sellers,
+  top rated, e-books) in one response, cached for a minute: one round trip instead of six.
+  Best sellers are the most copies sold in paid or COD orders over the last 90 days.
+- **Hero banners** (`/admin/banners`, `BANNER_MANAGE`): https image, optional headline and link
+  (a path on this site or an https URL; `javascript:` and `//host` links are refused), optional
+  schedule, display order. Up to six live banners rotate on the home page (paused on hover, still for
+  reduced motion); with none, the standard welcome shows.
+- **Request ids**: every response has an `X-Request-Id` header (an incoming safe id is kept, so a
+  proxy's id carries through), every log line of the request carries it, and error bodies include it
+  as `requestId`. Server errors show it to the user as a reference.
+
 ## Configuration
 
 All settings come from environment variables; see [`.env.example`](.env.example).

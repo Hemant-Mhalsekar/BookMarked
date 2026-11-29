@@ -22,7 +22,14 @@ export const catalogApi = api.injectEndpoints({
       query: () => '/categories',
       providesTags: ['Category'],
     }),
+    // banners + every home row in one call
+    home: build.query({
+      query: () => '/home',
+      providesTags: ['Book', 'Banner'],
+    }),
   }),
 })
 
-export const { useSearchBooksQuery, useSuggestBooksQuery, useBookQuery, useRelatedBooksQuery, useCategoriesQuery } = catalogApi
+export const {
+  useSearchBooksQuery, useSuggestBooksQuery, useBookQuery, useRelatedBooksQuery, useCategoriesQuery, useHomeQuery,
+} = catalogApi

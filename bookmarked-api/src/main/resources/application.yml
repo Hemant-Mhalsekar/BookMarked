@@ -55,6 +55,11 @@ server:
     include-stacktrace: never
     include-message: never
 
+logging:
+  pattern:
+    # every line logged while handling a request carries its id (RequestIdFilter)
+    correlation: "[%X{requestId:-}] "
+
 management:
   endpoints:
     web:
