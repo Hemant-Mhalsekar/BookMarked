@@ -19,7 +19,7 @@ export default function OrdersPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="text-2xl font-bold tracking-tight">My orders</h1>
+      <h1 className="text-3xl font-medium tracking-tight">My orders</h1>
       <div className="mt-4 flex gap-2 overflow-x-auto" role="tablist" aria-label="Order status">
         {ORDER_TABS.map((t) => (
           <button key={t.key} type="button" role="tab" aria-selected={tab === t.key}

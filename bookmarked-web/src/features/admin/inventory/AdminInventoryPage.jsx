@@ -35,7 +35,7 @@ export default function AdminInventoryPage() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Inventory</h1>
+          <h1 className="text-3xl font-medium tracking-tight">Inventory</h1>
           <p className="text-sm text-slate-500">
             Printed books only. &ldquo;Held&rdquo; copies are in orders waiting for payment and come back if it lapses.
           </p>

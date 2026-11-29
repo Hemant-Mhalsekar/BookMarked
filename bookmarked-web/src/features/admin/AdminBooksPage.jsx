@@ -35,7 +35,7 @@ export default function AdminBooksPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Books</h1>
+          <h1 className="text-3xl font-medium tracking-tight">Books</h1>
           {data && <p className="text-sm text-slate-500">{data.totalElements} total</p>}
         </div>
         <Can permission="BOOK_WRITE">

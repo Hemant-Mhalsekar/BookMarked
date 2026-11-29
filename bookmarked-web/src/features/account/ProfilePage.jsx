@@ -21,7 +21,7 @@ export default function ProfilePage() {
   if (isLoading || !me) return <FullPageSpinner />
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight">Profile</h1>
+      <h1 className="text-3xl font-medium tracking-tight">Profile</h1>
       <EmailCard me={me} />
       <NameForm key={`name-${me.fullName}`} me={me} />
       <PhoneForm key={`phone-${me.phone}`} me={me} />

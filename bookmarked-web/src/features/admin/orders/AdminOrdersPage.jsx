@@ -35,7 +35,7 @@ export default function AdminOrdersPage() {
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight">Orders</h1>
+        <h1 className="text-3xl font-medium tracking-tight">Orders</h1>
         <form className="flex gap-2" role="search" onSubmit={(e) => {
           e.preventDefault()
           update({ q: search.trim(), page: '0' })

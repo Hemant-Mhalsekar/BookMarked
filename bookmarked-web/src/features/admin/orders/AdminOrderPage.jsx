@@ -62,7 +62,7 @@ export default function AdminOrderPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <Link to="/admin/orders" className="link text-sm">← Orders</Link>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight">{order.orderNumber}</h1>
+          <h1 className="mt-1 text-3xl font-medium tracking-tight">{order.orderNumber}</h1>
           <p className="text-sm text-slate-500">Placed {formatDateTime(order.createdAt)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

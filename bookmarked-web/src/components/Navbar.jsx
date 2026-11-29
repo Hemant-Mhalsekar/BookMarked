@@ -6,11 +6,13 @@ import { useLogoutMutation } from '../features/auth/authApi'
 import { BRAND } from '../brand'
 import { useStack } from '../features/stack/useStack'
 import NotificationBell from '../features/notifications/NotificationBell'
-import Logo from './Logo'
+import { Wordmark } from './Logo'
 import SearchBox from './SearchBox'
 
 const navLink = ({ isActive }) =>
-  `rounded-md px-3 py-2 text-sm font-medium ${isActive ? 'bg-white/15 text-white' : 'text-brand-100 hover:text-white'}`
+  `px-2 py-1 text-[13px] font-medium transition-colors ${isActive
+    ? 'border-b border-ink text-ink'
+    : 'border-b border-transparent text-ink/70 hover:text-ink'}`
 
 export default function Navbar() {
   const user = useSelector(selectUser)
@@ -30,19 +32,15 @@ export default function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-30 bg-brand-800 shadow">
-      <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
-        <Link to="/" className="flex shrink-0 items-center gap-2 text-lg font-bold text-white">
-          <Logo className="h-7 w-7" />
-          <span className="leading-tight">
-            BookMarked
-            <span className="hidden text-[11px] font-normal text-brand-100 md:block">Books worth coming back to</span>
-          </span>
+    <header className="sticky top-0 z-30 border-b border-line bg-paper/95 supports-[backdrop-filter]:bg-paper/90">
+      <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-8">
+        <Link to="/" className="shrink-0" aria-label="BookMarked home">
+          <Wordmark />
         </Link>
 
         <SearchBox className="hidden max-w-md flex-1 md:block" />
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-2 sm:gap-4">
           <NavLink to="/books" className={(a) => `${navLink(a)} hidden sm:inline-block`}>
             Browse
           </NavLink>
@@ -59,7 +57,7 @@ export default function Navbar() {
                 </svg>
                 <span className="hidden lg:inline">{BRAND.cart}</span>
                 {stack.count > 0 && (
-                  <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-bold text-slate-900 lg:static lg:ml-0.5">
+                  <span className="absolute -right-2.5 -top-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-mustard px-1 text-[10px] font-semibold text-mustard-ink lg:static lg:ml-0.5">
                     {stack.count}
                   </span>
                 )}
@@ -79,11 +77,11 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={() => setOpen((o) => !o)}
-                className="flex items-center gap-2 rounded-full bg-white/10 py-1 pl-1 pr-1 text-sm sm:pr-3 font-medium text-white hover:bg-white/20"
+                className="flex items-center gap-2 py-1 pl-1 pr-1 text-[13px] font-medium text-ink sm:pr-2 hover:text-ink/70"
                 aria-haspopup="menu"
                 aria-expanded={open}
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-xs font-bold text-brand-800">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-xs font-semibold text-paper">
                   {user.fullName?.[0]?.toUpperCase() ?? '?'}
                 </span>
                 <span className="hidden sm:inline">{user.fullName.split(' ')[0]}</span>
@@ -91,7 +89,7 @@ export default function Navbar() {
               {open && (
                 <div
                   role="menu"
-                  className="absolute right-0 mt-2 w-52 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 text-sm shadow-lg"
+                  className="absolute right-0 mt-2 w-56 overflow-hidden border border-line bg-white py-1 text-sm shadow-lg"
                   onMouseLeave={() => setOpen(false)}
                 >
                   <div className="border-b border-slate-100 px-4 py-2 text-xs text-slate-500">
@@ -144,11 +142,11 @@ export default function Navbar() {
               )}
             </div>
           ) : (
-            <div className="ml-2 flex items-center gap-2">
-              <Link to="/login" className="rounded-md px-3 py-2 text-sm font-medium text-white hover:bg-white/10">
+            <div className="flex items-center gap-1 sm:ml-2 sm:gap-2">
+              <Link to="/login" className="whitespace-nowrap px-1.5 py-2 text-[13px] font-medium text-ink/80 hover:text-ink sm:px-2">
                 Log in
               </Link>
-              <Link to="/signup" className="rounded-md bg-white px-3 py-2 text-sm font-semibold text-brand-800 hover:bg-brand-50">
+              <Link to="/signup" className="btn-primary whitespace-nowrap px-3 py-2 text-[13px] sm:px-4">
                 Sign up
               </Link>
             </div>

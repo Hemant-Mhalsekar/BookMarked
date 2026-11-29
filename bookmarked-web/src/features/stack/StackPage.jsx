@@ -23,7 +23,7 @@ export default function StackPage() {
   if (stack.isStaff) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-bold">Staff accounts can&apos;t shop</h1>
+        <h1 className="text-3xl font-medium">Staff accounts can&apos;t shop</h1>
         <p className="mt-2 text-slate-600">Log in with a customer account to build a Stack.</p>
       </div>
     )
@@ -46,7 +46,7 @@ export default function StackPage() {
   if (view.lines.length === 0) {
     return (
       <div className="mx-auto max-w-xl px-4 py-20 text-center">
-        <h1 className="text-2xl font-bold">{BRAND.cart} is empty</h1>
+        <h1 className="text-3xl font-medium">{BRAND.cart} is empty</h1>
         <p className="mt-2 text-slate-600">Find something worth coming back to.</p>
         <div className="mt-6 flex justify-center gap-3">
           <Link to="/books" className="btn-primary">Browse books</Link>
@@ -58,8 +58,8 @@ export default function StackPage() {
 
   const s = view.summary
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="text-2xl font-bold tracking-tight">{BRAND.cart}</h1>
+    <div className="mx-auto max-w-7xl px-4 sm:px-8 py-8">
+      <h1 className="text-3xl font-medium tracking-tight">{BRAND.cart}</h1>
       <p className="text-sm text-slate-500">{view.totalQuantity} {view.totalQuantity === 1 ? 'item' : 'items'}</p>
 
       <div className="mt-4 space-y-3">

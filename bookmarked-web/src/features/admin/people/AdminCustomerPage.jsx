@@ -32,7 +32,7 @@ export default function AdminCustomerPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <Link to="/admin/customers" className="link text-sm">← Customers</Link>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight">{c.fullName}</h1>
+          <h1 className="mt-1 text-3xl font-medium tracking-tight">{c.fullName}</h1>
           <p className="text-sm text-slate-500">{c.email} · {c.phone} · joined {formatDateTime(c.createdAt)}</p>
         </div>
         <CustomerStatus c={c} />

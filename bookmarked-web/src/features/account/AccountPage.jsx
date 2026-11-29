@@ -24,7 +24,7 @@ function Overview() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Hi, {data.firstName}</h1>
+        <h1 className="text-3xl font-medium tracking-tight">Hi, {data.firstName}</h1>
         <p className="text-sm text-slate-600">Here&apos;s what&apos;s happening with your books.</p>
       </div>
 

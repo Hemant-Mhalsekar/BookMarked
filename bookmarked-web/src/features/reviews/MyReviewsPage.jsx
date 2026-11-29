@@ -19,7 +19,7 @@ export default function MyReviewsPage() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-2xl font-bold tracking-tight">My reviews</h1>
+      <h1 className="text-3xl font-medium tracking-tight">My reviews</h1>
 
       {data.waiting.length > 0 && (
         <section>

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { useSelector } from 'react-redux'
-import { Outlet, Route, Routes } from 'react-router-dom'
+import { Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import Footer from './components/Footer'
 import Navbar from './components/Navbar'
 import ProtectedRoute, { GuestOnlyRoute } from './components/ProtectedRoute'
 import AccountPage from './features/account/AccountPage'
@@ -63,13 +64,17 @@ function useSessionBootstrap() {
 }
 
 function Layout() {
+  const { pathname } = useLocation()
+  // the reader and the admin are work spaces: no shop footer there
+  const footer = !pathname.startsWith('/admin') && !pathname.includes('/read')
   return (
-    <div className="min-h-screen">
+    <div className="flex min-h-screen flex-col">
       <SessionSync />
       <Navbar />
-      <main>
+      <main className="flex-1">
         <Outlet />
       </main>
+      {footer && <Footer />}
     </div>
   )
 }

@@ -29,7 +29,7 @@ export default function AdminBannersPage() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Banners</h1>
+          <h1 className="text-3xl font-medium tracking-tight">Banners</h1>
           <p className="text-sm text-slate-500">The home page shows up to six live banners in order, rotating every few seconds.</p>
         </div>
         {!editing && <button type="button" className="btn-primary" onClick={() => setEditing('new')}>Add banner</button>}

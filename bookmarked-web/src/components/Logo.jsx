@@ -5,9 +5,19 @@
 export default function Logo({ className = 'h-7 w-7' }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true" focusable="false">
-      <rect width="32" height="32" rx="7" fill="#1e3a8a" />
-      <path d="M10 6h12a1 1 0 0 1 1 1v19.5a.6.6 0 0 1-.95.5L16 22.6l-6.05 4.4a.6.6 0 0 1-.95-.5V7a1 1 0 0 1 1-1z" fill="#fff" />
-      <path d="M13 6h6v9l-3-2.2-3 2.2z" fill="#f59e0b" />
+      <rect width="32" height="32" fill="#1B1C19" />
+      <path d="M10 6h12v21l-6-4.4-6 4.4z" fill="#F8F7F2" />
+      <path d="M13 6h6v9l-3-2.2-3 2.2z" fill="#FFC928" />
     </svg>
+  )
+}
+
+/** "BookMarked." in the editorial wordmark style, with the mark beside it. */
+export function Wordmark({ className = '' }) {
+  return (
+    <span className={`flex items-center gap-2 ${className}`}>
+      <Logo className="h-6 w-6 shrink-0" />
+      <span className="text-base font-medium tracking-tight text-ink sm:text-lg">BookMarked.</span>
+    </span>
   )
 }

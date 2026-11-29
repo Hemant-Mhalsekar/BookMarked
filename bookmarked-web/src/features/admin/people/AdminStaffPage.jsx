@@ -22,7 +22,7 @@ export default function AdminStaffPage() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Staff</h1>
+          <h1 className="text-3xl font-medium tracking-tight">Staff</h1>
           <p className="text-sm text-slate-500">New staff get an email to set their own password. Role changes and blocks sign them out at once.</p>
         </div>
         {!adding && <button type="button" className="btn-primary" onClick={() => setAdding(true)}>Add staff member</button>}

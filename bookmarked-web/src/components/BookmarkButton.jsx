@@ -45,7 +45,7 @@ export default function BookmarkButton({ bookId, title, variant = 'overlay' }) {
   if (variant === 'button') {
     return (
       <button type="button" onClick={onClick} disabled={busy} aria-pressed={saved} aria-label={label}
-              className={`btn border ${saved ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}>
+              className={`btn border ${saved ? 'border-mustard bg-mustard text-mustard-ink' : 'border-ink bg-white text-ink hover:bg-paper-low'}`}>
         <Icon filled={saved} />
         {saved ? 'Bookmarked' : 'Bookmark'}
       </button>
@@ -54,7 +54,7 @@ export default function BookmarkButton({ bookId, title, variant = 'overlay' }) {
 
   return (
     <button type="button" onClick={onClick} disabled={busy} aria-pressed={saved} aria-label={label} title={label}
-            className={`flex h-9 w-9 items-center justify-center rounded-full bg-white/95 shadow ring-1 ring-black/5 transition hover:scale-105 ${saved ? 'text-amber-500' : 'text-slate-600 hover:text-slate-900'}`}>
+            className={`flex h-9 w-9 items-center justify-center border transition-colors ${saved ? 'border-mustard bg-mustard text-mustard-ink' : 'border-line bg-white text-ink/70 hover:text-ink'}`}>
       <Icon filled={saved} />
     </button>
   )

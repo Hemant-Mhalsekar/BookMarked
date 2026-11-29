@@ -53,7 +53,7 @@ export default function OrderDetailPage({ success = false }) {
   if (error) {
     return (
       <div className="mx-auto max-w-xl px-4 py-20 text-center">
-        <h1 className="text-2xl font-bold">Order not found</h1>
+        <h1 className="text-3xl font-medium">Order not found</h1>
         <p className="mt-2 text-slate-600">{parseApiError(error).message}</p>
         <Link to="/orders" className="btn-primary mt-6 inline-flex">My orders</Link>
       </div>
@@ -100,7 +100,7 @@ export default function OrderDetailPage({ success = false }) {
       {success && confirmed && (
         <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-6 text-center">
           <p className="text-3xl text-emerald-700" aria-hidden="true">✓</p>
-          <h1 className="mt-1 text-2xl font-bold text-emerald-900">Thank you! Your order is confirmed.</h1>
+          <h1 className="mt-1 text-3xl font-medium text-emerald-900">Thank you! Your order is confirmed.</h1>
           <p className="mt-1 text-sm text-emerald-800">
             {hasPhysical && 'We’ll email you when it ships. '}
             {hasEbooks && `Your e-books are ready in ${BRAND.library}.`}

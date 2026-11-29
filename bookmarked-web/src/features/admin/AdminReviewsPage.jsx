@@ -33,7 +33,7 @@ export default function AdminReviewsPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold tracking-tight">Reviews</h1>
+      <h1 className="text-3xl font-medium tracking-tight">Reviews</h1>
       <p className="text-sm text-slate-500">Reviews hide themselves after 3 reports. Restore the fair ones; remove the rest.</p>
       <div className="mt-4 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Review filter">
         {FILTERS.map((f) => (

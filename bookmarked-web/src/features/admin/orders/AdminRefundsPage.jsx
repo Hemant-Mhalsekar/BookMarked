@@ -45,7 +45,7 @@ export default function AdminRefundsPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold tracking-tight">Refunds</h1>
+      <h1 className="text-3xl font-medium tracking-tight">Refunds</h1>
       <p className="text-sm text-slate-500">
         Refunds go out automatically through Razorpay. When Razorpay refuses or can&apos;t be reached, they show here as failed so you can retry.
       </p>
