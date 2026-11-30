@@ -39,6 +39,8 @@ export default function BookReader({ file, title, authors = [], coverUrl, initia
   const [state, setState] = useState({ page: Math.max(1, initialPage || 1), total: 0, isFrontCover: false, isBackCover: false, orientation: 'landscape' })
   const [scrub, setScrub] = useState(null)
   const [full, setFull] = useState(false)
+  // width ÷ height of a page; tall comics need a narrower book to fit the window
+  const [aspect, setAspect] = useState(0.72)
   const singlePage = narrow ? false : prefs.singlePage
   const surfaceClass = `bm-reader bm-reader-${prefs.surface}`
 
@@ -86,6 +88,7 @@ export default function BookReader({ file, title, authors = [], coverUrl, initia
   const shown = scrub ?? page
   const pct = total > 1 ? Math.round(((page - 1) / (total - 1)) * 100) : 0
   const zoom = prefs.zoomed ? 1.25 : 1
+  const fit = Math.max(0.65, Math.min(1.45, aspect)) * 1.03
   const spine = !singlePage && !narrow && orientation === 'landscape' && !isFrontCover && !isBackCover
   const commitScrub = () => {
     if (scrub != null) bookRef.current?.goTo(scrub)
@@ -140,13 +143,15 @@ export default function BookReader({ file, title, authors = [], coverUrl, initia
       <main className="relative flex w-full flex-1 flex-col items-center justify-center px-3 pb-[calc(96px+env(safe-area-inset-bottom,0px))] pt-4 sm:px-6 sm:pt-6">
         {/* the whole book fits the window: width follows the height left between the two bars */}
         <section aria-label={`Reading ${title}`} className={`relative mx-auto w-full ${prefs.zoomed ? 'overflow-x-auto' : ''}`}
-                 style={{ maxWidth: singlePage ? 'min(620px, calc((100dvh - 230px) * 0.76))' : narrow ? '520px' : 'min(1080px, calc((100dvh - 230px) * 1.5))' }}>
+                 style={{ maxWidth: narrow ? '520px' : singlePage
+                   ? `min(620px, calc((100dvh - 230px) * ${fit.toFixed(3)}))`
+                   : `min(1080px, calc((100dvh - 230px) * ${(fit * 2).toFixed(3)}))` }}>
           <div className="relative mx-auto transition-transform duration-300 sm:rounded-2xl sm:border sm:border-[var(--r-line)] sm:bg-[var(--r-card)] sm:p-3 sm:shadow-lg"
                style={{ transform: zoom !== 1 ? `scale(${zoom})` : undefined, transformOrigin: 'top center', marginBottom: prefs.zoomed ? 140 : undefined }}>
             <div className="relative overflow-hidden rounded-lg shadow-[0_14px_32px_-14px_rgba(0,0,0,.5)] sm:shadow-none"
                  data-page-texture={prefs.texture} style={{ '--page-texture-opacity': String(prefs.textureStrength / 100) }}>
               <FlipBook ref={bookRef} file={file} title={title} authors={authors} coverUrl={coverUrl} initialPage={initialPage}
-                        singlePage={singlePage} zoomed={prefs.zoomed} curl={prefs.curl} onFlip={onFlip} />
+                        singlePage={singlePage} zoomed={prefs.zoomed} curl={prefs.curl} onFlip={onFlip} onShape={setAspect} />
               {spine && <div className="bm-spine-crease pointer-events-none absolute inset-y-0 left-1/2 z-10 hidden w-10 -translate-x-1/2 md:block" aria-hidden="true" />}
             </div>
           </div>

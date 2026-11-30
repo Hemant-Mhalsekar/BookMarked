@@ -23,7 +23,8 @@ import java.util.regex.Pattern;
 public class LocalFileStorage implements FileStorage {
 
     private static final Logger log = LoggerFactory.getLogger(LocalFileStorage.class);
-    static final Pattern KEY = Pattern.compile("^[a-z]+/[a-f0-9-]{36}\\.pdf$");
+    /** Our own keys only: a folder, a random UUID and an e-book extension (PDF or CBZ comic). */
+    static final Pattern KEY = Pattern.compile("^[a-z]+/[a-f0-9-]{36}\\.(pdf|cbz)$");
 
     private final Path root;
 

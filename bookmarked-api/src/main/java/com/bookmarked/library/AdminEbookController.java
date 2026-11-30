@@ -15,7 +15,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/admin/variants/{variantId}/ebook")
-@Tag(name = "Admin: e-book files", description = "Upload the PDF of an E-book format and its sample")
+@Tag(name = "Admin: e-book files", description = "Upload the PDF or CBZ comic of an E-book format, and its sample")
 @SecurityRequirement(name = "bearerAuth")
 public class AdminEbookController {
 
@@ -32,14 +32,14 @@ public class AdminEbookController {
         return files.info(variantId);
     }
 
-    @Operation(summary = "Upload or replace the full PDF (max 100 MB); a sample is cut from it automatically")
+    @Operation(summary = "Upload or replace the full PDF or CBZ (max 100 MB); a sample is cut from it automatically")
     @PutMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAuthority('BOOK_WRITE')")
     public EbookFileService.EbookFileInfo upload(@PathVariable long variantId, @RequestPart("file") MultipartFile file) {
         return files.uploadBook(variantId, file);
     }
 
-    @Operation(summary = "Replace the automatic sample with your own PDF")
+    @Operation(summary = "Replace the automatic sample with your own file (same format as the book)")
     @PutMapping(path = "/sample", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAuthority('BOOK_WRITE')")
     public EbookFileService.EbookFileInfo sample(@PathVariable long variantId, @RequestPart("file") MultipartFile file) {

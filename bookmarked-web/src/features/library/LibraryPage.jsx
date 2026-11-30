@@ -117,7 +117,7 @@ function LibraryCard({ book, onMessage }) {
           <button type="button" className="btn-secondary py-1.5 text-xs" disabled={isLoading || book.downloadsLeft === 0}
                   title={book.downloadsLeft === 0 ? 'Download limit reached' : `${book.downloadsLeft} downloads left`}
                   onClick={download}>
-            {isLoading ? <Spinner className="h-3 w-3" /> : 'PDF'}
+            {isLoading ? <Spinner className="h-3 w-3" /> : book.fileFormat === 'CBZ' ? 'CBZ' : 'PDF'}
           </button>
         </div>
       ) : (

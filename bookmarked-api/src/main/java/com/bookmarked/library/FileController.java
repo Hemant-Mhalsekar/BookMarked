@@ -34,7 +34,7 @@ public class FileController {
         return respond(files.open(token), CacheControl.noStore().cachePrivate());
     }
 
-    @Operation(summary = "Public sample (the first pages) of an e-book")
+    @Operation(summary = "Public sample (the first pages) of an e-book, as a PDF or CBZ")
     @GetMapping("/api/books/variants/{variantId}/sample")
     public ResponseEntity<StreamingResponseBody> sample(@PathVariable long variantId) {
         return respond(files.sample(variantId), CacheControl.maxAge(Duration.ofHours(1)).cachePublic());
@@ -44,7 +44,7 @@ public class FileController {
         ContentDisposition disposition = (f.attachment() ? ContentDisposition.attachment() : ContentDisposition.inline())
                 .filename(f.fileName()).build();
         ResponseEntity.BodyBuilder res = ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_PDF)
+                .contentType(MediaType.parseMediaType(f.contentType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
                 .header("X-Content-Type-Options", "nosniff")
                 .header("Referrer-Policy", "no-referrer")

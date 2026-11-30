@@ -22,28 +22,34 @@ import java.util.List;
 @Service
 public class FileDeliveryService {
 
-    public record Opened(String fileName, boolean attachment, Long length, Body body) {
+    public record Opened(String fileName, String contentType, boolean attachment, Long length, Body body) {
     }
+
+    static final String PDF_TYPE = "application/pdf";
+    static final String CBZ_TYPE = "application/vnd.comicbook+zip";
 
     @FunctionalInterface
     public interface Body {
         void writeTo(OutputStream out) throws IOException;
     }
 
-    private record Owner(String name, String email, String title, String orderNumber, String key) {
+    private record Owner(String name, String email, String title, String orderNumber, String key, boolean comic) {
     }
 
     private final JdbcTemplate jdbc;
     private final FileStorage storage;
     private final FileLinks links;
     private final PdfTools pdf;
+    private final CbzTools cbz;
     private final Clock clock;
 
-    public FileDeliveryService(JdbcTemplate jdbc, FileStorage storage, FileLinks links, PdfTools pdf, Clock clock) {
+    public FileDeliveryService(JdbcTemplate jdbc, FileStorage storage, FileLinks links, PdfTools pdf, CbzTools cbz,
+                               Clock clock) {
         this.jdbc = jdbc;
         this.storage = storage;
         this.links = links;
         this.pdf = pdf;
+        this.cbz = cbz;
         this.clock = clock;
     }
 
@@ -52,7 +58,7 @@ public class FileDeliveryService {
         FileLinks.Claims claims = links.verify(token);
         // ownership is checked again: a refund or account change after the link was made still counts
         List<Owner> owners = jdbc.query("""
-                select u.full_name, u.email, b.title, o.order_number, ef.storage_key
+                select u.full_name, u.email, b.title, o.order_number, ef.storage_key, ef.file_format
                 from user_library ul
                 join users u on u.id = ul.user_id
                 join book_variants bv on bv.id = ul.variant_id
@@ -61,16 +67,17 @@ public class FileDeliveryService {
                 join ebook_files ef on ef.variant_id = ul.variant_id
                 where ul.user_id = ? and ul.variant_id = ? and u.enabled = true
                 """, (rs, i) -> new Owner(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
-                rs.getString(5)), claims.userId(), claims.variantId());
+                rs.getString(5), "CBZ".equals(rs.getString(6))), claims.userId(), claims.variantId());
         if (owners.isEmpty()) {
             throw ApiException.forbidden("LINK_INVALID", "This link isn't valid.");
         }
         Owner owner = owners.get(0);
-        String fileName = safeName(owner.title()) + ".pdf";
+        String fileName = safeName(owner.title()) + (owner.comic() ? ".cbz" : ".pdf");
+        String type = owner.comic() ? CBZ_TYPE : PDF_TYPE;
 
         if (claims.purpose() == FileLinks.Purpose.READ) {
             long size = size(owner.key());
-            return new Opened(fileName, false, size, out -> {
+            return new Opened(fileName, type, false, size, out -> {
                 try (InputStream in = storage.open(owner.key())) {
                     in.transferTo(out);
                 }
@@ -83,9 +90,13 @@ public class FileDeliveryService {
             throw new ApiException(HttpStatus.GONE, "LINK_USED",
                     "This download link has already been used. Start a new download from My Library.");
         }
-        return new Opened(fileName, true, null, out -> {
+        return new Opened(fileName, type, true, null, out -> {
             try (InputStream in = storage.open(owner.key())) {
-                pdf.watermark(in, owner.name(), owner.email(), owner.orderNumber(), out);
+                if (owner.comic()) {
+                    cbz.watermark(in, owner.name(), owner.email(), owner.orderNumber(), out);
+                } else {
+                    pdf.watermark(in, owner.name(), owner.email(), owner.orderNumber(), out);
+                }
             }
         });
     }
@@ -94,16 +105,18 @@ public class FileDeliveryService {
     @Transactional(readOnly = true)
     public Opened sample(long variantId) {
         List<String[]> rows = jdbc.query("""
-                select ef.sample_storage_key, b.title from ebook_files ef
+                select ef.sample_storage_key, b.title, ef.file_format from ebook_files ef
                 join book_variants bv on bv.id = ef.variant_id
                 join books b on b.id = bv.book_id
                 where ef.variant_id = ? and bv.active = true and b.active = true and ef.sample_storage_key is not null
-                """, (rs, i) -> new String[]{rs.getString(1), rs.getString(2)}, variantId);
+                """, (rs, i) -> new String[]{rs.getString(1), rs.getString(2), rs.getString(3)}, variantId);
         if (rows.isEmpty()) {
             throw ApiException.notFound("SAMPLE_NOT_FOUND", "There's no sample for this book yet.");
         }
         String key = rows.get(0)[0];
-        return new Opened(safeName(rows.get(0)[1]) + " - sample.pdf", false, size(key), out -> {
+        boolean comic = "CBZ".equals(rows.get(0)[2]);
+        return new Opened(safeName(rows.get(0)[1]) + " - sample" + (comic ? ".cbz" : ".pdf"), comic ? CBZ_TYPE : PDF_TYPE,
+                false, size(key), out -> {
             try (InputStream in = storage.open(key)) {
                 in.transferTo(out);
             }

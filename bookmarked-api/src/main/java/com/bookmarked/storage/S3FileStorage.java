@@ -74,7 +74,7 @@ public class S3FileStorage implements FileStorage, DisposableBean {
     public void put(String key, Path source) throws IOException {
         check(key);
         try {
-            s3.putObject(b -> b.bucket(bucket).key(key).contentType("application/pdf"), RequestBody.fromFile(source));
+            s3.putObject(b -> b.bucket(bucket).key(key).contentType(contentType(key)), RequestBody.fromFile(source));
         } catch (S3Exception e) {
             throw new IOException("Upload failed: " + e.awsErrorDetails().errorMessage(), e);
         }
@@ -84,7 +84,7 @@ public class S3FileStorage implements FileStorage, DisposableBean {
     public void put(String key, byte[] content) throws IOException {
         check(key);
         try {
-            s3.putObject(b -> b.bucket(bucket).key(key).contentType("application/pdf"), RequestBody.fromBytes(content));
+            s3.putObject(b -> b.bucket(bucket).key(key).contentType(contentType(key)), RequestBody.fromBytes(content));
         } catch (S3Exception e) {
             throw new IOException("Upload failed: " + e.awsErrorDetails().errorMessage(), e);
         }
@@ -153,5 +153,10 @@ public class S3FileStorage implements FileStorage, DisposableBean {
 
     private static boolean blank(String s) {
         return s == null || s.isBlank();
+    }
+
+    /** The stored object's type, from its extension (keys are always ours, see LocalFileStorage.KEY). */
+    static String contentType(String key) {
+        return key.endsWith(".cbz") ? "application/vnd.comicbook+zip" : "application/pdf";
     }
 }

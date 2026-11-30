@@ -83,3 +83,38 @@ describe('BookReader', () => {
     expect(JSON.parse(localStorage.getItem('bm.readerPrefs')).sound).toBe(false)
   })
 })
+
+describe('comics (CBZ)', () => {
+  it('tells PDFs from comics by their first bytes', async () => {
+    const { sniff } = await import('./openBook')
+    expect(sniff(new TextEncoder().encode('%PDF-1.7'))).toBe('pdf')
+    expect(sniff(new Uint8Array([0x50, 0x4b, 3, 4, 0]))).toBe('cbz')
+    expect(sniff(new TextEncoder().encode('hello'))).toBeNull()
+  })
+
+  it('reads pages in natural order and skips everything else', async () => {
+    const { comicPageNames } = await import('./cbzPages')
+    expect(comicPageNames([
+      'Saga/page10.jpg', 'Saga/page2.JPG', 'Saga/', '__MACOSX/Saga/._page2.jpg', 'Saga/.hidden.png',
+      'ComicInfo.xml', 'Saga/page1.webp', 'Saga/cover.png',
+    ])).toEqual(['Saga/cover.png', 'Saga/page1.webp', 'Saga/page2.JPG', 'Saga/page10.jpg'])
+  })
+
+  it('opens a comic and hands out its pages', async () => {
+    const { zipSync } = await import('fflate')
+    const { CbzPages } = await import('./cbzPages')
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+    const bytes = zipSync({ 'b/10.png': png, 'b/2.png': png, 'b/notes.txt': new Uint8Array([1]) })
+    let n = 0
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => `blob:${++n}`), revokeObjectURL: vi.fn() }))
+    const comic = new CbzPages()
+    expect(await comic.open(bytes)).toBe(2)
+    expect(comic.names).toEqual(['b/2.png', 'b/10.png'])
+    expect(await comic.render(2)).toBe('blob:1')
+    expect(await comic.render(2)).toBe('blob:1')
+    await expect(comic.render(3)).rejects.toThrow()
+    await comic.close()
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:1')
+    vi.unstubAllGlobals()
+  })
+})

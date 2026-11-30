@@ -31,7 +31,8 @@ public class LibraryService {
 
     public record LibraryBook(Long variantId, Long bookId, String slug, String title, List<String> authors,
                               String coverImageUrl, Integer pages, Instant purchasedAt, Integer lastPage,
-                              Integer totalPages, Instant lastReadAt, int downloadsLeft, boolean available) {
+                              Integer totalPages, Instant lastReadAt, int downloadsLeft, boolean available,
+                              String fileFormat) {
     }
 
     public record ProgressRequest(@NotNull @Min(1) @Max(100000) Integer page,
@@ -47,7 +48,7 @@ public class LibraryService {
     private static final String SELECT = """
             select ul.variant_id, b.id, b.slug, b.title, b.cover_image_url, coalesce(ef.page_count, bv.pages),
                    ul.purchased_at, rp.last_page, rp.total_pages, rp.updated_at, ul.download_count,
-                   ef.storage_key is not null
+                   ef.storage_key is not null, ef.file_format
             from user_library ul
             join book_variants bv on bv.id = ul.variant_id
             join books b on b.id = bv.book_id
@@ -167,7 +168,8 @@ public class LibraryService {
     private static RowMapper<Object[]> raw() {
         return (rs, i) -> new Object[]{rs.getLong(1), rs.getLong(2), rs.getString(3), rs.getString(4), rs.getString(5),
                 rs.getObject(6), rs.getTimestamp(7).toInstant(), rs.getObject(8), rs.getObject(9),
-                rs.getTimestamp(10) == null ? null : rs.getTimestamp(10).toInstant(), rs.getInt(11), rs.getBoolean(12)};
+                rs.getTimestamp(10) == null ? null : rs.getTimestamp(10).toInstant(), rs.getInt(11), rs.getBoolean(12),
+                rs.getString(13)};
     }
 
     private List<LibraryBook> withAuthors(List<Object[]> rows) {
@@ -184,7 +186,7 @@ public class LibraryService {
         return rows.stream().map(r -> new LibraryBook((Long) r[0], (Long) r[1], (String) r[2], (String) r[3],
                 authors.getOrDefault((Long) r[1], List.of()), (String) r[4], toInt(r[5]), (Instant) r[6],
                 toInt(r[7]), toInt(r[8]), (Instant) r[9], Math.max(0, downloadLimit - (Integer) r[10]),
-                (Boolean) r[11])).toList();
+                (Boolean) r[11], r[12] == null ? "PDF" : (String) r[12])).toList();
     }
 
     private static Integer toInt(Object o) {

@@ -2,17 +2,18 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useSta
 import { PageFlip } from 'page-flip/dist/js/page-flip.module.js'
 import { Spinner } from '../../../components/ui'
 import { backCover, endpaper, frontCover, pageSlot } from './pageElements'
-import { pageGeometry, PdfPages, pageWindow } from './pdfPages'
+import { openBook } from './openBook'
+import { pageGeometry, pageWindow } from './pdfPages'
 import { pageSounds } from './pageSounds'
 
 /**
- * A PDF as a real book: hard covers, pages that curl when you drag a corner (or turn
+ * A PDF or a CBZ comic as a real book: hard covers, pages that curl when you drag a corner (or turn
  * with a click, the arrow keys or the scrubber), and a two-page spread on wide screens.
  * Pages are painted lazily around where you are, so long books open quickly.
  *
  * onFlip({ page, visiblePages, isFrontCover, isBackCover, orientation, totalPages }) fires on every turn.
  */
-const FlipBook = forwardRef(function FlipBook({ file, title, authors, coverUrl, initialPage = 1, singlePage, zoomed, curl, onFlip, onTotal }, ref) {
+const FlipBook = forwardRef(function FlipBook({ file, title, authors, coverUrl, initialPage = 1, singlePage, zoomed, curl, onFlip, onTotal, onShape }, ref) {
   const hostRef = useRef(null)
   const flipRef = useRef(null)
   const pdfRef = useRef(null)
@@ -26,6 +27,8 @@ const FlipBook = forwardRef(function FlipBook({ file, title, authors, coverUrl, 
   onFlipRef.current = onFlip
   const onTotalRef = useRef(onTotal)
   onTotalRef.current = onTotal
+  const onShapeRef = useRef(onShape)
+  onShapeRef.current = onShape
 
   const [ready, setReady] = useState(false)
   const [error, setError] = useState(null)
@@ -77,14 +80,16 @@ const FlipBook = forwardRef(function FlipBook({ file, title, authors, coverUrl, 
     const mount = async () => {
       host.innerHTML = ''
       slots.clear()
-      const pdf = new PdfPages()
+      let pdf = null
       let count
       let aspect
       try {
-        count = await pdf.open(file)
+        const opened = await openBook(file)
+        pdf = opened.pages
+        count = opened.count
         aspect = await pdf.aspectRatio(1)
       } catch {
-        await pdf.close()
+        await pdf?.close()
         if (!disposed) setError('We couldn’t open this book. The reading link may have expired; reload the page to try again.')
         return
       }
@@ -95,6 +100,7 @@ const FlipBook = forwardRef(function FlipBook({ file, title, authors, coverUrl, 
       pdfRef.current = pdf
       setTotal(count)
       onTotalRef.current?.(count)
+      onShapeRef.current?.(aspect)
 
       const start = Math.max(1, Math.min(count, pageRef.current))
       // paint the opening pages before the book appears, so it never opens blank

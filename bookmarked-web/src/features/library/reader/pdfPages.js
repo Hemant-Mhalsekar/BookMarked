@@ -43,9 +43,10 @@ export class PdfPages {
     this.renders = new Set()
   }
 
-  async open(url) {
+  /** Opens the PDF from its bytes (already downloaded by openBook). */
+  async open(data) {
     await this.close()
-    this.task = pdfjs.getDocument({ url, isEvalSupported: false, verbosity: pdfjs.VerbosityLevel.ERRORS })
+    this.task = pdfjs.getDocument({ data, isEvalSupported: false, verbosity: pdfjs.VerbosityLevel.ERRORS })
     this.doc = await this.task.promise
     return this.doc.numPages
   }
