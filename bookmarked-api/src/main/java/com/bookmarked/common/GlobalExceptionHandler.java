@@ -90,7 +90,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
     public ResponseEntity<ApiError> handleTooLarge(Exception ex, HttpServletRequest req) {
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
-                .body(ApiError.of(413, "FILE_TOO_LARGE", "That file is too big. E-book files can be up to 100 MB.", req.getRequestURI()));
+                .body(ApiError.of(413, "FILE_TOO_LARGE", "That file is too big. E-book files can be up to 200 MB.", req.getRequestURI()));
     }
 
     @ExceptionHandler({org.springframework.web.multipart.support.MissingServletRequestPartException.class,

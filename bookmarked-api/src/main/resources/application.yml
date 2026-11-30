@@ -28,9 +28,9 @@ spring:
       spec: maximumSize=200,expireAfterWrite=10m
   servlet:
     multipart:
-      # E-book PDFs up to 100 MB (the upload service checks the size again)
-      max-file-size: 100MB
-      max-request-size: 101MB
+      # E-books (PDF or CBZ) up to 200 MB (the upload service checks the size again)
+      max-file-size: 200MB
+      max-request-size: 201MB
   flyway:
     enabled: true
     locations: classpath:db/migration

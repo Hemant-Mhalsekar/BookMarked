@@ -1,5 +1,5 @@
 /** E-book uploads (staff): PDFs and CBZ comics. */
-export const MAX_MB = 100
+export const MAX_MB = 200
 export const PDF_ACCEPT = 'application/pdf,.pdf'
 export const CBZ_ACCEPT = '.cbz,application/vnd.comicbook+zip,application/x-cbz'
 export const ACCEPT = `${PDF_ACCEPT},${CBZ_ACCEPT}`
