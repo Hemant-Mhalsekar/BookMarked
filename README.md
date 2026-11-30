@@ -331,6 +331,30 @@ your password (it must not belong to another account).
   proxy's id carries through), every log line of the request carries it, and error bodies include it
   as `requestId`. Server errors show it to the user as a reference.
 
+## Discover and My Library (discovery phase 1)
+
+**Discover** (`/discover`) finds any book, not only the ones we sell. The shop is searched first, then
+open catalogues through a `BookMetadataProvider`: Open Library by default (no key, identifying
+User-Agent, throttled to 3 requests/second) and Google Books as a fallback only when
+`GOOGLE_BOOKS_API_KEY` is set (results credited "Powered by Google", never re-ranked). The first
+source with results wins, results are cached (searches 6 h, ISBNs 24 h) and nothing is invented: if a
+source is down the page says so.
+
+- `GET /api/discover/search?q&field=any|title|author|isbn|publisher`, `GET /api/discover/isbn/{isbn}`
+  (public, rate limited to 40 a minute).
+- **Scan** (`/discover/scan`): the camera reads EAN-13 book barcodes on the device (the browser's
+  BarcodeDetector, or a self-hosted ZXing WebAssembly fallback). Nothing is uploaded; typing the ISBN
+  always works too.
+
+**My Library** has two tabs: *My books* (every book you track, bought here or not) and *Purchased
+e-books* (as before). Shelves: All, Owned, Currently reading, Want to read, Completed, Physical,
+Ebooks; status, ownership (paper / digital / both), a 1–5 rating, progress, search and sort.
+Bookmarks stay the shopping wishlist.
+
+- `GET|POST /api/library/items`, `GET /api/library/items/stats`, `GET|PATCH|DELETE /api/library/items/{id}`.
+- Tables (`V9`): `works` (shared book records, unique per source), `editions` (unique ISBN-13) and
+  `library_items` (one per reader and work).
+
 ## Configuration
 
 All settings come from environment variables; see [`.env.example`](.env.example).

@@ -31,6 +31,8 @@ export default function Navbar() {
     navigate('/login')
   }
 
+  const customer = !!user && user.accountType !== 'STAFF'
+
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-paper/95 supports-[backdrop-filter]:bg-paper/90">
       <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-8">
@@ -44,10 +46,18 @@ export default function Navbar() {
           <NavLink to="/books" className={(a) => `${navLink(a)} hidden sm:inline-block`}>
             Browse
           </NavLink>
-          {user && user.accountType !== 'STAFF' && (
-            <NavLink to="/bookmarks" className={(a) => `${navLink(a)} hidden sm:inline-block`}>
-              {BRAND.wishlist}
-            </NavLink>
+          <NavLink to="/discover" className={(a) => `${navLink(a)} hidden sm:inline-block`}>
+            Discover
+          </NavLink>
+          {customer && (
+            <>
+              <NavLink to="/bookmarks" className={(a) => `${navLink(a)} hidden sm:inline-block`}>
+                {BRAND.wishlist}
+              </NavLink>
+              <NavLink to="/library" className={(a) => `${navLink(a)} hidden lg:inline-block`}>
+                {BRAND.library}
+              </NavLink>
+            </>
           )}
           {!stack.isStaff && (
             <NavLink to="/stack" className={navLink} aria-label={`${BRAND.cart}, ${stack.count} items`}>
@@ -152,6 +162,20 @@ export default function Navbar() {
             </div>
           )}
         </div>
+      </nav>
+      {/* phones: the main sections as a scrollable strip under the bar */}
+      <nav aria-label="Sections" className="no-scrollbar flex gap-5 overflow-x-auto border-t border-line px-4 sm:hidden">
+        {[
+          ['/books', 'Browse', true],
+          ['/discover', 'Discover', true],
+          ['/bookmarks', BRAND.wishlist, customer],
+          ['/library', BRAND.library, customer],
+        ].filter(([, , show]) => show).map(([to, label]) => (
+          <NavLink key={to} to={to}
+                   className={({ isActive }) => `whitespace-nowrap border-b-2 py-2.5 text-[13px] font-medium ${isActive ? 'border-ink text-ink' : 'border-transparent text-muted'}`}>
+            {label}
+          </NavLink>
+        ))}
       </nav>
     </header>
   )

@@ -5,6 +5,7 @@ import Footer from './components/Footer'
 import Navbar from './components/Navbar'
 import ProtectedRoute, { GuestOnlyRoute } from './components/ProtectedRoute'
 import AccountPage from './features/account/AccountPage'
+import DiscoverPage from './features/discover/DiscoverPage'
 import AccountLayout from './features/account/AccountLayout'
 import AddressesPage from './features/account/AddressesPage'
 import ProfilePage from './features/account/ProfilePage'
@@ -51,6 +52,7 @@ import NotFoundPage from './pages/NotFoundPage'
 import { FullPageSpinner } from './components/ui'
 
 // The PDF engine is large, so the reader pages load only when opened
+const ScanPage = lazy(() => import('./features/discover/ScanPage'))
 const ReaderPage = lazy(() => import('./features/library/ReaderPage'))
 const SampleReaderPage = lazy(() => import('./features/library/SampleReaderPage'))
 
@@ -88,6 +90,8 @@ export default function App() {
         <Route path="books" element={<BooksPage />} />
         <Route path="book/:slug" element={<BookDetailsPage />} />
         <Route path="stack" element={<StackPage />} />
+        <Route path="discover" element={<DiscoverPage />} />
+        <Route path="discover/scan" element={<Suspense fallback={<FullPageSpinner />}><ScanPage /></Suspense>} />
         <Route path="read-sample/:variantId" element={<Suspense fallback={<FullPageSpinner />}><SampleReaderPage /></Suspense>} />
         <Route path="verify-email" element={<VerifyEmailPage />} />
         <Route path="confirm-email-change" element={<ConfirmEmailChangePage />} />

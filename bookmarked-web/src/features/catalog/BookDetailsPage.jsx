@@ -4,6 +4,7 @@ import { BRAND } from '../../brand'
 import { Stars } from '../../components/BookCard'
 import BookCover from '../../components/BookCover'
 import BookmarkButton from '../../components/BookmarkButton'
+import AddToLibrary from '../discover/AddToLibrary'
 import BookRow from '../../components/BookRow'
 import { Alert, FullPageSpinner, Spinner } from '../../components/ui'
 import NotFoundPage from '../../pages/NotFoundPage'
@@ -223,6 +224,9 @@ function BuyBox({ book }) {
             <BookmarkButton bookId={book.id} title={book.title} variant="button" />
           </div>
         )}
+        <div className="mt-3 text-[13px]">
+          <AddToLibrary target={{ bookId: book.id }} via="STORE" compact hint="to track your reading, even if you got it elsewhere." />
+        </div>
         {variant.format === 'EBOOK' && variant.sampleAvailable && !owned && (
           <p className="mt-3 text-sm">
             <Link to={sampleLink} className="link">Read a free sample</Link>

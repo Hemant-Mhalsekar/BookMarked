@@ -119,6 +119,16 @@ app:
       secret-key: ${R2_SECRET_KEY:}
     # How long a read or download link stays valid
     link-ttl: PT5M
+  discovery:
+    # Open Library asks callers to identify themselves; set DISCOVERY_USER_AGENT to include a contact
+    user-agent: ${DISCOVERY_USER_AGENT:BookMarked/1.0 (+https://bookmarked-bookstore.vercel.app)}
+    search-cache-ttl: PT6H
+    isbn-cache-ttl: PT24H
+    open-library:
+      enabled: ${OPEN_LIBRARY_ENABLED:true}
+    google-books:
+      # optional: without a key only Open Library is used
+      api-key: ${GOOGLE_BOOKS_API_KEY:}
   razorpay:
     key-id: ${RAZORPAY_KEY_ID:}
     key-secret: ${RAZORPAY_KEY_SECRET:}
