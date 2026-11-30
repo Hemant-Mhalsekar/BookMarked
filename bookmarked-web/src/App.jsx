@@ -67,12 +67,13 @@ function useSessionBootstrap() {
 
 function Layout() {
   const { pathname } = useLocation()
-  // the reader and the admin are work spaces: no shop footer there
-  const footer = !pathname.startsWith('/admin') && !pathname.includes('/read')
+  // the reader is a quiet room of its own (its own toolbar); the admin is a work space without the shop footer
+  const reading = pathname.startsWith('/library/read/') || pathname.startsWith('/read-sample/')
+  const footer = !pathname.startsWith('/admin') && !reading
   return (
     <div className="flex min-h-screen flex-col">
       <SessionSync />
-      <Navbar />
+      {!reading && <Navbar />}
       <main className="flex-1">
         <Outlet />
       </main>

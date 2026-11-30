@@ -8,6 +8,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,9 +27,11 @@ import java.util.List;
 public class LibraryController {
 
     private final LibraryService library;
+    private final BookmarkService bookmarks;
 
-    public LibraryController(LibraryService library) {
+    public LibraryController(LibraryService library, BookmarkService bookmarks) {
         this.library = library;
+        this.bookmarks = bookmarks;
     }
 
     @Operation(summary = "My e-books, most recently read first")
@@ -66,5 +70,26 @@ public class LibraryController {
     public LibraryService.FileLink downloadLink(@AuthenticationPrincipal AuthUser caller, @PathVariable long variantId,
                                                 HttpServletRequest request) {
         return library.downloadLink(caller, variantId, ClientInfo.from(request).ipAddress());
+    }
+
+    @Operation(summary = "Bookmarks in one of my e-books, by page")
+    @GetMapping("/{variantId}/bookmarks")
+    public List<BookmarkService.Bookmark> bookmarks(@AuthenticationPrincipal AuthUser caller, @PathVariable long variantId) {
+        return bookmarks.list(caller, variantId);
+    }
+
+    @Operation(summary = "Bookmark a page (adding the same page again keeps one bookmark)")
+    @PostMapping("/{variantId}/bookmarks")
+    public BookmarkService.Bookmark addBookmark(@AuthenticationPrincipal AuthUser caller, @PathVariable long variantId,
+                                                @Valid @RequestBody BookmarkService.BookmarkRequest req) {
+        return bookmarks.add(caller, variantId, req);
+    }
+
+    @Operation(summary = "Remove a bookmark")
+    @DeleteMapping("/{variantId}/bookmarks/{bookmarkId}")
+    public ResponseEntity<Void> removeBookmark(@AuthenticationPrincipal AuthUser caller, @PathVariable long variantId,
+                                               @PathVariable long bookmarkId) {
+        bookmarks.remove(caller, variantId, bookmarkId);
+        return ResponseEntity.noContent().build();
     }
 }

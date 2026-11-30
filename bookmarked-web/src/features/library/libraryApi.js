@@ -23,6 +23,18 @@ export const libraryApi = api.injectEndpoints({
       // the list re-sorts by last read next time it's opened
       invalidatesTags: ['Library'],
     }),
+    ebookBookmarks: build.query({
+      query: (variantId) => `/library/${variantId}/bookmarks`,
+      providesTags: (_r, _e, id) => [{ type: 'EbookBookmark', id }],
+    }),
+    addEbookBookmark: build.mutation({
+      query: ({ variantId, page, label }) => ({ url: `/library/${variantId}/bookmarks`, method: 'POST', body: { page, label } }),
+      invalidatesTags: (_r, _e, { variantId }) => [{ type: 'EbookBookmark', id: variantId }],
+    }),
+    removeEbookBookmark: build.mutation({
+      query: ({ variantId, id }) => ({ url: `/library/${variantId}/bookmarks/${id}`, method: 'DELETE' }),
+      invalidatesTags: (_r, _e, { variantId }) => [{ type: 'EbookBookmark', id: variantId }],
+    }),
     readLink: build.mutation({
       query: (variantId) => ({ url: `/library/${variantId}/read-link`, method: 'POST' }),
     }),
@@ -54,6 +66,9 @@ export const {
   useLibraryBookQuery,
   useSaveProgressMutation,
   useReadLinkMutation,
+  useEbookBookmarksQuery,
+  useAddEbookBookmarkMutation,
+  useRemoveEbookBookmarkMutation,
   useDownloadLinkMutation,
   useEbookFileQuery,
   useUploadEbookMutation,

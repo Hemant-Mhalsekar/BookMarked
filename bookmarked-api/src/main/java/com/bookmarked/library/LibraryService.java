@@ -141,7 +141,8 @@ public class LibraryService {
 
     // ------------------------------------------------------------------
 
-    void requireOwned(AuthUser caller, long variantId) {
+    /** 404 unless the caller owns this e-book (public so other services reach it through the Spring proxy). */
+    public void requireOwned(AuthUser caller, long variantId) {
         CustomerOnly.require(caller);
         Integer n = jdbc.queryForObject("select count(*) from user_library where user_id = ? and variant_id = ?",
                 Integer.class, caller.id(), variantId);
