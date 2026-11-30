@@ -129,7 +129,7 @@ class LibraryIntegrationTest {
         long ebook = createEbook("Library Upload Checks");
         long paperback = createBook("Library Paperback Only", "300", "250", 5);
 
-        upload(ebook, "notes.pdf", "this is plain text pretending".getBytes(), 400, "NOT_A_PDF");
+        upload(ebook, "notes.pdf", "this is plain text pretending".getBytes(), 400, "NOT_AN_EBOOK_FILE");
         // starts like a PDF but isn't one: rejected as unreadable or empty, depending on how far the parser gets
         assertThat(upload(ebook, "broken.pdf", "%PDF-1.7 but nothing else".getBytes(), 400, null).get("error").asText())
                 .isIn("PDF_UNREADABLE", "PDF_EMPTY");
@@ -305,6 +305,64 @@ class LibraryIntegrationTest {
     }
 
     @Test
+    void comics_in_cbz_are_checked_sampled_read_and_licensed() throws Exception {
+        long comic = createEbook("Library Comic");
+        // not comics: a zip with something other than images, a "page" that isn't an image, an empty zip, a path escape
+        upload(comic, "bad.cbz", zip(Map.of("01.jpg", jpeg(), "run.exe", new byte[]{1, 2, 3})), 400, "CBZ_NOT_IMAGES");
+        upload(comic, "fake.cbz", zip(Map.of("01.jpg", "not really a picture".getBytes())), 400, "CBZ_NOT_IMAGES");
+        upload(comic, "empty.cbz", zip(Map.of("ComicInfo.xml", "<ComicInfo/>".getBytes())), 400, "CBZ_EMPTY");
+        upload(comic, "escape.cbz", zip(Map.of("../01.jpg", jpeg())), 400, "CBZ_UNSAFE");
+
+        // 23 pages in a folder, named so that plain text sorting would get them wrong, plus files to ignore
+        Map<String, byte[]> pages = new LinkedHashMap<>();
+        for (int i = 23; i >= 1; i--) {
+            pages.put("Library Comic/page" + i + ".jpg", jpeg());
+        }
+        pages.put("ComicInfo.xml", "<ComicInfo/>".getBytes());
+        pages.put("__MACOSX/Library Comic/._page1.jpg", new byte[]{0});
+        JsonNode info = upload(comic, "library-comic.cbz", zip(pages), 200, null);
+        assertThat(info.get("format").asText()).isEqualTo("CBZ");
+        assertThat(info.get("pages").asInt()).isEqualTo(23);
+        assertThat(info.get("samplePages").asInt()).isEqualTo(3);
+        // a sample must be a comic too
+        mvc.perform(asAdmin(multipart(HttpMethod.PUT, "/api/admin/variants/" + comic + "/ebook/sample")
+                        .file(new MockMultipartFile("file", "sample.pdf", "application/pdf", pdf(2, "x")))))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("SAMPLE_FORMAT_MISMATCH"));
+
+        // the public sample: the first three pages, served as a comic
+        byte[] sample = streamAs(get("/api/books/variants/" + comic + "/sample"), "application/vnd.comicbook+zip");
+        assertThat(zipNames(sample)).containsExactly("0001.jpg", "0002.jpg", "0003.jpg");
+
+        Customer c = newCustomer(false);
+        buyEbook(c, comic);
+        assertThat(fetch(c, "/api/library/" + comic).get("fileFormat").asText()).isEqualTo("CBZ");
+        String readUrl = fetchPost(c, "/api/library/" + comic + "/read-link").get("url").asText();
+        byte[] original = streamAs(get(readUrl), "application/vnd.comicbook+zip");
+        assertThat(zipNames(original)).hasSize(25);
+
+        // the download names the buyer: in the zip comment and ComicInfo.xml (and a licence page when fonts exist)
+        JsonNode dl = fetchPost(c, "/api/library/" + comic + "/download-link");
+        MvcResult started = mvc.perform(get(dl.get("url").asText())).andExpect(request().asyncStarted()).andReturn();
+        byte[] copy = mvc.perform(asyncDispatch(started)).andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "application/vnd.comicbook+zip"))
+                .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString(".cbz")))
+                .andReturn().getResponse().getContentAsByteArray();
+        List<String> names = zipNames(copy);
+        assertThat(names).contains("0001.jpg", "0023.jpg", "ComicInfo.xml");
+        assertThat(names.stream().filter(n -> n.endsWith(".jpg"))).hasSize(23);
+        java.nio.file.Path temp = Files.createTempFile("bm-test-", ".cbz");
+        try {
+            Files.write(temp, copy);
+            try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(temp.toFile())) {
+                assertThat(z.getComment()).contains("Licensed to Book Reader <" + c.email() + ">");
+                assertThat(new String(z.getInputStream(z.getEntry("ComicInfo.xml")).readAllBytes())).contains(c.email());
+            }
+        } finally {
+            Files.deleteIfExists(temp);
+        }
+    }
+
+    @Test
     void a_bought_e_book_without_a_file_says_it_is_being_prepared() throws Exception {
         long ebook = createEbook("Library No File Yet");
         Customer c = newCustomer(false);
@@ -359,6 +417,43 @@ class LibraryIntegrationTest {
     }
 
     /** File responses stream asynchronously; MockMvc needs the second dispatch to collect them. */
+    /** A tiny real JPEG (the server checks the first bytes of every page). */
+    static byte[] jpeg() throws Exception {
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(4, 6, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(img, "jpg", out);
+        return out.toByteArray();
+    }
+
+    static byte[] zip(Map<String, byte[]> entries) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(out)) {
+            for (Map.Entry<String, byte[]> e : entries.entrySet()) {
+                z.putNextEntry(new java.util.zip.ZipEntry(e.getKey()));
+                z.write(e.getValue());
+                z.closeEntry();
+            }
+        }
+        return out.toByteArray();
+    }
+
+    static List<String> zipNames(byte[] zip) throws Exception {
+        List<String> names = new ArrayList<>();
+        try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zip))) {
+            for (java.util.zip.ZipEntry e = in.getNextEntry(); e != null; e = in.getNextEntry()) {
+                names.add(e.getName());
+            }
+        }
+        return names;
+    }
+
+    private byte[] streamAs(MockHttpServletRequestBuilder req, String type) throws Exception {
+        MvcResult started = mvc.perform(req).andExpect(request().asyncStarted()).andReturn();
+        return mvc.perform(asyncDispatch(started)).andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", type))
+                .andReturn().getResponse().getContentAsByteArray();
+    }
+
     private byte[] stream(MockHttpServletRequestBuilder req) throws Exception {
         MvcResult started = mvc.perform(req).andExpect(request().asyncStarted()).andReturn();
         return mvc.perform(asyncDispatch(started)).andExpect(status().isOk())
