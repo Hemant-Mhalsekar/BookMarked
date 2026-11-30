@@ -32,9 +32,9 @@ export default function PromoBanners({ banners }) {
              onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
              onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
       <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 py-12 sm:px-8 md:grid-cols-[1.1fr_1fr] md:py-16">
-        <div className="border border-mustard-ink/20 p-3">
+        <div className="rotate-[-1deg] rounded-xl bg-paper-card p-3 shadow-lg">
           <img key={current.id} src={current.imageUrl} alt={current.title ?? ''}
-               className="aspect-[16/9] w-full object-cover" />
+               className="aspect-[16/9] w-full rounded-lg object-cover" />
         </div>
         <div className="text-center md:text-left">
           <p className="eyebrow text-mustard-ink/70">From the shop</p>
@@ -49,7 +49,7 @@ export default function PromoBanners({ banners }) {
               {banners.map((b, i) => (
                 <button key={b.id} type="button" role="tab" aria-selected={i === index}
                         aria-label={`Promotion ${i + 1} of ${count}`} onClick={() => setIndex(i)}
-                        className={`h-1.5 transition-all ${i === index ? 'w-8 bg-mustard-ink' : 'w-4 bg-mustard-ink/30 hover:bg-mustard-ink/60'}`} />
+                        className={`h-1.5 rounded-full transition-all ${i === index ? 'w-8 bg-mustard-ink' : 'w-4 bg-mustard-ink/30 hover:bg-mustard-ink/60'}`} />
               ))}
             </div>
           )}

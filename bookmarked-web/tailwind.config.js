@@ -1,10 +1,10 @@
 import colors from 'tailwindcss/colors'
 
 /**
- * "Bookclub Editorial" look: warm paper surfaces, ink text and buttons, sharp corners,
- * Playfair headlines over Poppins, and mustard / coral / sage / plum used sparingly as
- * colour blocks. slate is mapped to the warm stone greys so existing pages pick up the
- * paper palette, and the old brand blue scale now resolves to ink.
+ * "Cosy bookshop" look: cream paper, warm ink, wooden shelves, forest green for actions,
+ * mustard and terracotta as accents, soft rounded corners, Playfair headlines over Poppins
+ * and Caveat for small handwritten asides. slate maps to the warm stone greys so older
+ * pages pick up the palette, and the old brand scale resolves to ink.
  */
 /** @type {import('tailwindcss').Config} */
 export default {
@@ -13,47 +13,99 @@ export default {
     extend: {
       colors: {
         slate: colors.stone,
-        ink: '#1B1C19',
-        paper: { DEFAULT: '#F8F7F2', low: '#F2F1EC' },
-        line: '#E3E3DE',
-        muted: '#5E5F5B',
-        sage: '#789184',
-        mustard: { DEFAULT: '#FFC928', ink: '#251A00', soft: '#FFF1C2' },
-        coral: { DEFAULT: '#F04436', deep: '#BA1B15' },
-        plum: '#8D087C',
-        blush: '#FFDAD5',
+        ink: '#2A2119',
+        paper: { DEFAULT: '#F5EEE1', low: '#EFE5D3', card: '#FBF7EF' },
+        kraft: '#EADBC3',
+        wood: { DEFAULT: '#8A5A35', dark: '#5E3B22' },
+        forest: { DEFAULT: '#2F4A3A', deep: '#253B2E', soft: '#D6DFCF' },
+        line: '#E6D9C3',
+        muted: '#6E6052',
+        sage: '#8FA58C',
+        mustard: { DEFAULT: '#E3A92B', ink: '#2A2119', soft: '#F6E6BC' },
+        coral: { DEFAULT: '#C2562F', deep: '#A0391B' },
+        plum: '#6B2D4F',
+        blush: '#F6DDD2',
         brand: {
-          50: '#F2F1EC',
-          100: '#E3E3DE',
-          500: '#5E5F5B',
-          600: '#34352F',
-          700: '#1B1C19',
-          800: '#1B1C19',
-          900: '#1B1C19',
+          50: '#EFE5D3',
+          100: '#E6D9C3',
+          500: '#6E6052',
+          600: '#4A3D31',
+          700: '#2A2119',
+          800: '#2A2119',
+          900: '#2A2119',
         },
       },
       fontFamily: {
         sans: ['Poppins', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         serif: ['Playfair', '"Playfair Display"', 'Georgia', 'serif'],
         mono: ['"Source Code Pro"', 'ui-monospace', 'monospace'],
+        hand: ['Caveat', 'cursive'],
       },
       borderRadius: {
-        DEFAULT: '2px',
-        sm: '2px',
-        md: '2px',
-        lg: '2px',
-        xl: '2px',
-        '2xl': '2px',
+        DEFAULT: '6px',
+        sm: '4px',
+        md: '8px',
+        lg: '12px',
+        xl: '16px',
+        '2xl': '22px',
       },
       boxShadow: {
-        sm: 'none',
-        DEFAULT: 'none',
-        md: '0 1px 2px rgba(27, 28, 25, 0.08)',
-        lg: '0 10px 30px rgba(27, 28, 25, 0.12)',
-        cover: '6px 8px 0 rgba(27, 28, 25, 0.12)',
+        sm: '0 1px 2px rgba(60, 35, 15, 0.08)',
+        md: '0 4px 10px -4px rgba(60, 35, 15, 0.2)',
+        lg: '0 24px 40px -24px rgba(60, 35, 15, 0.5)',
+        cover: 'inset 7px 0 0 rgba(0, 0, 0, 0.14), 0 10px 18px -10px rgba(60, 35, 15, 0.6)',
+        lift: 'inset 7px 0 0 rgba(0, 0, 0, 0.14), 0 22px 30px -14px rgba(60, 35, 15, 0.6)',
+        shelf: '0 10px 0 #5E3B22, 0 22px 24px -6px rgba(60, 35, 15, 0.35)',
       },
       transitionTimingFunction: {
-        editorial: 'cubic-bezier(0.2, 0, 0, 1)',
+        editorial: 'cubic-bezier(0.2, 0.7, 0.2, 1)',
+      },
+      keyframes: {
+        rise: { from: { transform: 'translateY(22px)', opacity: '0' }, to: { transform: 'none', opacity: '1' } },
+        pop: {
+          '0%': { transform: 'scale(.85) rotate(-4deg)', opacity: '0' },
+          '60%': { transform: 'scale(1.03) rotate(1deg)', opacity: '1' },
+          '100%': { transform: 'none' },
+        },
+        glow: { '0%,100%': { opacity: '.85' }, '50%': { opacity: '1' } },
+        sway: { '0%,100%': { transform: 'rotate(-2deg)' }, '50%': { transform: 'rotate(2deg)' } },
+        steam: {
+          '0%': { transform: 'translateY(0) scaleX(1)', opacity: '0' },
+          '30%': { opacity: '.7' },
+          '100%': { transform: 'translateY(-34px) scaleX(1.6)', opacity: '0' },
+        },
+        laser: { '0%,100%': { top: '8%' }, '50%': { top: '86%' } },
+        stamp: {
+          '0%': { transform: 'scale(1.8) rotate(-2deg)', opacity: '0' },
+          '60%': { transform: 'scale(.95) rotate(9deg)', opacity: '1' },
+          '100%': { transform: 'scale(1) rotate(7deg)' },
+        },
+        drop: {
+          '0%': { transform: 'translateY(-140px) rotate(-20deg)', opacity: '0' },
+          '70%': { transform: 'translateY(6px) rotate(3deg)', opacity: '1' },
+          '100%': { transform: 'none' },
+        },
+        burst: {
+          '0%': { transform: 'translate(0,0) scale(.4)', opacity: '1' },
+          '100%': { transform: 'translate(var(--dx),var(--dy)) scale(1)', opacity: '0' },
+        },
+        toast: {
+          '0%': { transform: 'translateY(30px)', opacity: '0' },
+          '12%,85%': { transform: 'none', opacity: '1' },
+          '100%': { transform: 'translateY(10px)', opacity: '0' },
+        },
+      },
+      animation: {
+        rise: 'rise .45s ease both',
+        pop: 'pop .55s ease both',
+        glow: 'glow 3.5s ease-in-out infinite',
+        sway: 'sway 6s ease-in-out infinite',
+        steam: 'steam 2.8s ease-out infinite',
+        laser: 'laser 1.6s ease-in-out infinite',
+        stamp: 'stamp .5s .15s ease both',
+        drop: 'drop .7s cubic-bezier(.2,.8,.3,1.2) both',
+        burst: 'burst .9s ease-out both',
+        toast: 'toast 2.6s ease both',
       },
     },
   },

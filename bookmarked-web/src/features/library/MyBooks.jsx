@@ -1,43 +1,43 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import BookCover from '../../components/BookCover'
 import { Alert, Spinner } from '../../components/ui'
+import { coverColours } from '../../utils/coverColours'
 import { parseApiError } from '../../utils/errors'
-import {
-  OWNERSHIP_LABELS, STATUS_LABELS,
-  useLibraryItemsQuery, useLibraryStatsQuery, useRemoveLibraryItemMutation, useUpdateLibraryItemMutation,
-} from './collectionApi'
+import BookPanel from './BookPanel'
+import { OWNERSHIP_LABELS, STATUS_LABELS, useLibraryItemsQuery } from './collectionApi'
+import { finishedIn, readGoal, saveGoal } from './readingGoal'
 
-/** The shelves: each maps to the API's status / ownership filters. */
 const SHELVES = [
-  { key: 'all', label: 'All' },
-  { key: 'owned', label: 'Owned', ownership: 'owned' },
-  { key: 'reading', label: 'Currently reading', status: 'READING' },
-  { key: 'want', label: 'Want to read', status: 'WANT_TO_READ' },
-  { key: 'completed', label: 'Completed', status: 'COMPLETED' },
-  { key: 'physical', label: 'Physical', ownership: 'physical' },
-  { key: 'digital', label: 'Ebooks', ownership: 'digital' },
+  { key: 'reading', name: 'Currently reading', note: 'bookmark in, kettle on', statuses: ['READING'] },
+  { key: 'want', name: 'Want to read', note: 'the to-be-read pile', statuses: ['WANT_TO_READ', 'UNREAD'] },
+  { key: 'skipped', name: 'Set aside', note: 'maybe another time', statuses: ['SKIPPED'], hideEmpty: true },
+  { key: 'done', name: 'Finished', note: 'the good ones stay', statuses: ['COMPLETED'] },
 ]
 
-const SORTS = [
-  { value: 'recent', label: 'Recently updated' },
-  { value: 'title', label: 'Title' },
-  { value: 'author', label: 'Author' },
-  { value: 'rating', label: 'Your rating' },
+const COPIES = [
+  { key: 'all', label: 'All books' },
+  { key: 'owned', label: 'Owned', test: (o) => o !== 'NONE' },
+  { key: 'physical', label: 'Paper', test: (o) => o === 'PHYSICAL' || o === 'BOTH' },
+  { key: 'digital', label: 'E-books', test: (o) => o === 'DIGITAL' || o === 'BOTH' },
 ]
 
-/** /library "My books": every book you track, owned or not, from the shop or anywhere else. */
+function badgeOf(item) {
+  if (item.status === 'READING') return `${item.progressPercent ?? 0}%`
+  if (item.status === 'COMPLETED') return item.rating ? `★${item.rating}` : null
+  return item.ownership !== 'NONE' ? 'owned' : null
+}
+
+/** /library "My books": your shelves of every book you track, bought here or not. */
 export default function MyBooks() {
   const [params, setParams] = useSearchParams()
-  const shelf = SHELVES.find((s) => s.key === params.get('shelf')) ?? SHELVES[0]
-  const sort = params.get('sort') ?? 'recent'
-  const [text, setText] = useState(params.get('q') ?? '')
-  const q = params.get('q') ?? ''
-
-  const { data: stats } = useLibraryStatsQuery()
-  const { data: items, isLoading, isFetching, error } = useLibraryItemsQuery({
-    status: shelf.status, ownership: shelf.ownership, q, sort,
-  })
+  const view = params.get('view') === 'covers' ? 'covers' : 'shelves'
+  const copy = COPIES.find((c) => c.key === params.get('copy')) ?? COPIES[0]
+  const [q, setQ] = useState('')
+  const [selectedId, setSelectedId] = useState(null)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [goal, setGoal] = useState(readGoal)
+  const { data: items, isLoading, error } = useLibraryItemsQuery({})
 
   const set = (patch) => {
     const next = new URLSearchParams(params)
@@ -45,161 +45,267 @@ export default function MyBooks() {
     setParams(next, { replace: true })
   }
 
+  const visible = useMemo(() => {
+    const term = q.trim().toLowerCase()
+    return (items ?? []).filter((i) =>
+      (!copy.test || copy.test(i.ownership)) &&
+      (!term || `${i.work.title} ${i.work.authors.join(' ')}`.toLowerCase().includes(term)))
+  }, [items, q, copy])
+
+  const selected = items?.find((i) => i.id === selectedId)
+    ?? items?.find((i) => i.status === 'READING') ?? items?.[0]
+
+  useEffect(() => {
+    if (!sheetOpen) return undefined
+    const esc = (e) => e.key === 'Escape' && setSheetOpen(false)
+    document.addEventListener('keydown', esc)
+    return () => document.removeEventListener('keydown', esc)
+  }, [sheetOpen])
+
+  const choose = (id) => {
+    setSelectedId(id)
+    setSheetOpen(true)
+  }
+  const changeGoal = (n) => {
+    const next = Math.min(999, Math.max(1, n))
+    setGoal(next)
+    saveGoal(next)
+  }
+
+  if (isLoading) return <p className="mt-10 flex items-center gap-2 text-muted"><Spinner /> Loading your shelves…</p>
+  if (error) return <Alert type="error">{parseApiError(error).message}</Alert>
+  if (!items?.length) return <EmptyShelves />
+
+  const year = new Date().getFullYear()
+  const finished = finishedIn(items, year)
+  const owned = items.filter((i) => i.ownership !== 'NONE').length
+
   return (
     <div>
-      {stats && stats.total > 0 && (
-        <dl className="grid grid-cols-2 border border-line sm:grid-cols-4">
+      <div className="flex flex-wrap items-center justify-between gap-6">
+        <dl className="grid flex-[1_1_300px] grid-cols-2 gap-4 sm:flex sm:gap-9">
           {[
-            ['Books', stats.total],
-            ['Reading', stats.reading],
-            ['Completed', stats.completed],
-            ['Owned', stats.physical + stats.digital + stats.both],
-          ].map(([label, n]) => (
-            <div key={label} className="border-line p-4 [&:not(:last-child)]:border-r max-sm:[&:nth-child(2)]:border-r-0 max-sm:[&:nth-child(-n+2)]:border-b">
-              <dt className="eyebrow">{label}</dt>
-              <dd className="mt-1 font-serif text-3xl">{n}</dd>
+            [items.length, 'on your shelves'],
+            [items.filter((i) => i.status === 'READING').length, 'reading now'],
+            [items.filter((i) => i.status === 'COMPLETED').length, 'finished'],
+            [owned, 'you own'],
+          ].map(([n, label]) => (
+            <div key={label}>
+              <dt className="sr-only">{label}</dt>
+              <dd className="font-serif text-4xl leading-none">{n}</dd>
+              <dd className="mt-1 text-[13px] text-muted" aria-hidden="true">{label}</dd>
             </div>
           ))}
         </dl>
-      )}
-
-      <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <nav aria-label="Shelves" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0">
-          {SHELVES.map((s) => (
-            <button key={s.key} type="button" aria-pressed={s.key === shelf.key}
-                    onClick={() => set({ shelf: s.key === 'all' ? null : s.key })}
-                    className={`whitespace-nowrap border px-3 py-1.5 text-[13px] ${s.key === shelf.key ? 'border-ink bg-ink text-paper' : 'border-line hover:border-ink'}`}>
-              {s.label}
-            </button>
-          ))}
-        </nav>
-        <div className="flex gap-2">
-          <form role="search" className="flex-1" onSubmit={(e) => { e.preventDefault(); set({ q: text.trim() }) }}>
-            <label htmlFor="lib-q" className="sr-only">Search your books</label>
-            <input id="lib-q" type="search" value={text} onChange={(e) => setText(e.target.value)}
-                   onBlur={() => text.trim() !== q && set({ q: text.trim() })}
-                   placeholder="Search your books" maxLength={100} className="input py-2 text-sm" />
-          </form>
-          <label htmlFor="lib-sort" className="sr-only">Sort</label>
-          <select id="lib-sort" value={sort} onChange={(e) => set({ sort: e.target.value === 'recent' ? null : e.target.value })}
-                  className="input w-auto py-2 text-sm">
-            {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-          </select>
-        </div>
+        <GoalRing done={finished.length} goal={goal} year={year} onChange={changeGoal} />
       </div>
 
-      {error && <div className="mt-4"><Alert type="error">{parseApiError(error).message}</Alert></div>}
-      {isLoading && <p className="mt-10 flex items-center gap-2 text-muted"><Spinner /> Loading your books…</p>}
+      <div className="mt-8 flex flex-wrap items-center gap-2.5">
+        <label className="flex min-h-[44px] max-w-xs flex-[1_1_220px] items-center gap-2 rounded-full border border-line bg-paper-card px-4 text-muted">
+          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+          <span className="sr-only">Find a book on your shelves</span>
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find on my shelves"
+                 className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted/80" />
+        </label>
+        <div role="group" aria-label="View" className="flex rounded-full bg-kraft p-1">
+          {[['shelves', 'Shelves'], ['covers', 'Covers']].map(([key, label]) => (
+            <button key={key} type="button" aria-pressed={view === key} onClick={() => set({ view: key === 'shelves' ? null : key })}
+                    className={`min-h-[36px] rounded-full px-4 text-[13px] font-medium ${view === key ? 'bg-paper-card shadow-md' : ''}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <span className="flex-1" />
+        <Link to="/discover/scan" className="btn bg-coral text-paper-card hover:bg-coral-deep">+ Add a book</Link>
+      </div>
+      <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="group" aria-label="Which copies">
+        {COPIES.map((c) => (
+          <button key={c.key} type="button" aria-pressed={c.key === copy.key} onClick={() => set({ copy: c.key === 'all' ? null : c.key })}
+                  className={`chip min-h-[38px] text-[13px] ${c.key === copy.key ? 'chip-on' : ''}`}>
+            {c.label}
+          </button>
+        ))}
+      </div>
 
-      {items?.length === 0 && (
-        <div className="mt-8 border border-line bg-paper-low px-6 py-12 text-center">
-          {stats?.total === 0 ? (
-            <>
-              <p className="font-serif text-2xl">Start your shelf.</p>
-              <p className="mx-auto mt-2 max-w-md text-sm text-muted">
-                Scan the books on your shelves, search for ones you want to read, or add books from the shop. They don&rsquo;t need to be bought here.
-              </p>
-              <div className="mt-5 flex flex-wrap justify-center gap-2">
-                <Link to="/discover/scan" className="btn-primary">Scan a barcode</Link>
-                <Link to="/discover" className="btn-secondary">Find a book</Link>
-              </div>
-            </>
-          ) : (
-            <p className="text-sm text-muted">No books on this shelf{q && <> matching &ldquo;{q}&rdquo;</>}.</p>
+      <div className="mt-8 flex flex-wrap items-start gap-9">
+        <div className="min-w-0 flex-[999_1_560px] space-y-10">
+          {visible.length === 0 && (
+            <p className="rounded-xl border-2 border-dashed border-line px-6 py-10 text-center font-hand text-2xl text-wood">
+              nothing on these shelves{q && <> matching &ldquo;{q}&rdquo;</>}
+            </p>
           )}
+          {visible.length > 0 && view === 'shelves' && SHELVES.map((shelf) => {
+            const books = visible.filter((i) => shelf.statuses.includes(i.status))
+            if (shelf.hideEmpty && books.length === 0) return null
+            return <ShelfRow key={shelf.key} shelf={shelf} books={books} selectedId={selected?.id} onChoose={choose} />
+          })}
+          {visible.length > 0 && view === 'covers' && (
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-x-4 gap-y-7 sm:grid-cols-[repeat(auto-fill,minmax(140px,1fr))]">
+              {visible.map((item, n) => (
+                <li key={item.id} className="animate-rise" style={{ animationDelay: `${Math.min(n, 12) * 40}ms` }}>
+                  <CoverTile item={item} selected={item.id === selected?.id} onChoose={() => choose(item.id)} />
+                </li>
+              ))}
+            </ul>
+          )}
+          <FinishedPile items={finished} year={year} />
+        </div>
+
+        {/* desktop: beside the shelves; phones: a sheet from the bottom once you tap a book */}
+        {selected && (
+          <aside aria-label="Book details"
+                 className="sticky top-24 hidden min-w-0 flex-[1_1_320px] rounded-xl border border-line bg-paper-card p-6 shadow-lg lg:block">
+            <BookPanel item={selected} onRemoved={() => setSelectedId(null)} />
+          </aside>
+        )}
+      </div>
+
+      {selected && sheetOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label={selected.work.title}>
+          <button type="button" aria-label="Close" className="absolute inset-0 h-full w-full cursor-default bg-ink/40" onClick={() => setSheetOpen(false)} />
+          <div className="absolute inset-x-0 bottom-0 max-h-[85vh] animate-rise overflow-y-auto rounded-t-2xl bg-paper-card px-5 pb-8 pt-3 shadow-lg">
+            <div className="mx-auto mb-4 h-1.5 w-11 rounded-full bg-line" aria-hidden="true" />
+            <BookPanel item={selected} onClose={() => setSheetOpen(false)} onRemoved={() => { setSheetOpen(false); setSelectedId(null) }} />
+          </div>
         </div>
       )}
-
-      <ul className="mt-6 divide-y divide-line border-t border-line" aria-busy={isFetching}>
-        {items?.map((item) => <ItemRow key={item.id} item={item} />)}
-      </ul>
     </div>
   )
 }
 
-function ItemRow({ item }) {
-  const [update, { isLoading: saving }] = useUpdateLibraryItemMutation()
-  const [remove, { isLoading: removing }] = useRemoveLibraryItemMutation()
-  const [error, setError] = useState(null)
-  const w = item.work
-  const authors = w.authors.join(', ')
-
-  const patch = async (body) => {
-    setError(null)
-    try {
-      await update({ id: item.id, ...body }).unwrap()
-    } catch (e) {
-      setError(parseApiError(e).message)
-    }
-  }
-
-  const drop = async () => {
-    if (!window.confirm(`Remove “${w.title}” from your library? Your notes and rating for it will be deleted.`)) return
-    try {
-      await remove(item.id).unwrap()
-    } catch (e) {
-      setError(parseApiError(e).message)
-    }
-  }
-
+function ShelfRow({ shelf, books, selectedId, onChoose }) {
   return (
-    <li className="flex gap-4 py-5">
-      <div className="w-16 shrink-0 sm:w-20">
-        {w.storeSlug
-          ? <Link to={`/book/${w.storeSlug}`}><BookCover title={w.title} author={authors} src={w.coverUrl} compact /></Link>
-          : <BookCover title={w.title} author={authors} src={w.coverUrl} compact />}
+    <section aria-labelledby={`shelf-${shelf.key}`}>
+      <div className="flex flex-wrap items-baseline gap-x-3">
+        <h2 id={`shelf-${shelf.key}`} className="font-serif text-2xl font-medium sm:text-[28px]">{shelf.name}</h2>
+        <span className="font-hand text-[22px] text-wood">{shelf.note}</span>
       </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
-          <div className="min-w-0">
-            <h3 className="font-serif text-lg font-medium leading-snug">
-              {w.storeSlug ? <Link to={`/book/${w.storeSlug}`} className="hover:underline">{w.title}</Link> : w.title}
-            </h3>
-            {authors && <p className="text-[13px] text-muted">{authors}</p>}
-          </div>
-          <p className="text-xs text-muted">{OWNERSHIP_LABELS[item.ownership]}</p>
-        </div>
-
-        {item.status === 'READING' && (
-          <div className="mt-2 max-w-xs">
-            <div className="h-1 bg-line" aria-hidden="true"><div className="h-1 bg-sage" style={{ width: `${item.progressPercent ?? 0}%` }} /></div>
-            <p className="mt-1 font-mono text-[11px] text-muted">{item.progressPercent ?? 0}% read</p>
-          </div>
-        )}
-
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">
-          <label className="sr-only" htmlFor={`status-${item.id}`}>Reading status for {w.title}</label>
-          <select id={`status-${item.id}`} value={item.status} disabled={saving}
-                  onChange={(e) => patch({ status: e.target.value })} className="input w-auto py-1.5 text-[13px]">
-            {Object.entries(STATUS_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
-          <label className="sr-only" htmlFor={`own-${item.id}`}>Ownership of {w.title}</label>
-          <select id={`own-${item.id}`} value={item.ownership} disabled={saving}
-                  onChange={(e) => patch({ ownership: e.target.value })} className="input w-auto py-1.5 text-[13px]">
-            {Object.entries(OWNERSHIP_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
-          <RatingInput value={item.rating ?? 0} title={w.title} disabled={saving} onChange={(rating) => patch({ rating })} />
-          <button type="button" onClick={drop} disabled={removing} className="ml-auto text-xs text-muted underline underline-offset-4 hover:text-coral-deep">
-            Remove
-          </button>
-        </div>
-        {error && <p className="mt-1 text-xs text-coral-deep" role="alert">{error}</p>}
+      <div className="no-scrollbar mt-3 flex min-h-[230px] items-end gap-2 overflow-x-auto rounded-t-lg bg-kraft px-4 pt-7 shadow-[inset_0_18px_24px_-18px_rgba(60,35,15,.35)] sm:px-7">
+        {books.map((item) => <Spine key={item.id} item={item} selected={item.id === selectedId} onChoose={() => onChoose(item.id)} />)}
+        {books.length === 0 && <p className="mb-8 self-center font-hand text-2xl text-wood">nothing here yet</p>}
+        <span className="min-w-4 flex-1" />
+        <span className="relative mb-0 h-20 w-14 shrink-0 rounded-[40%_40%_6px_6px] bg-sage" aria-hidden="true">
+          <span className="absolute -top-7 left-2.5 h-10 w-9 rotate-45 rounded-[50%_50%_0_50%] bg-[#5E7F5A]" />
+        </span>
       </div>
-    </li>
+      <div className="plank rounded-t-none" aria-hidden="true" />
+    </section>
   )
 }
 
-/** Five stars as radio-like buttons; choosing the current rating again clears it. */
-function RatingInput({ value, title, disabled, onChange }) {
+function Spine({ item, selected, onChoose }) {
+  const w = item.work
+  const { bg, fg, light } = coverColours(w.title)
+  const seed = w.title.length + (w.authors[0]?.length ?? 0)
+  const width = 40 + (seed % 5) * 4
+  const height = 168 + (seed % 6) * 8
+  const badge = badgeOf(item)
+  const surname = w.authors[0]?.split(' ').slice(-1)[0]
   return (
-    <div role="group" aria-label={`Your rating for ${title}`} className="flex">
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button key={n} type="button" disabled={disabled} aria-pressed={value === n}
-                aria-label={`${n} star${n > 1 ? 's' : ''}`} onClick={() => onChange(value === n ? 0 : n)}
-                className={`px-0.5 text-lg leading-none ${n <= value ? 'text-mustard' : 'text-line hover:text-mustard/60'}`}>
-          ★
-        </button>
-      ))}
+    <button type="button" onClick={onChoose} aria-pressed={selected}
+            aria-label={`${w.title}${w.authors.length ? ` by ${w.authors.join(', ')}` : ''}, ${STATUS_LABELS[item.status]}`}
+            className={`relative flex shrink-0 flex-col items-center justify-between rounded-t-[3px] pb-3.5 pt-5 transition-transform duration-300 ease-editorial hover:-translate-y-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral ${light ? 'border-2 border-b-0 border-ink' : ''} ${selected ? '-translate-y-3.5 shadow-[0_0_0_3px_#EADBC3,0_0_0_6px_#C2562F]' : 'shadow-[inset_4px_0_0_rgba(255,255,255,.12),inset_-4px_0_0_rgba(0,0,0,.15)]'}`}
+            style={{ width, height, background: bg, color: fg }}>
+      {badge && (
+        <span className={`absolute -top-3 left-1/2 -translate-x-1/2 -rotate-6 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold text-ink shadow-md ${item.status === 'READING' ? 'bg-mustard' : 'bg-paper-card'}`}>
+          {badge}
+        </span>
+      )}
+      <span className="max-h-[150px] overflow-hidden text-ellipsis whitespace-nowrap font-serif text-base [transform:rotate(180deg)] [writing-mode:vertical-rl]">{w.title}</span>
+      {surname && <span className="text-[9px] font-semibold uppercase tracking-[0.12em] [transform:rotate(180deg)] [writing-mode:vertical-rl]">{surname}</span>}
+    </button>
+  )
+}
+
+function CoverTile({ item, selected, onChoose }) {
+  const w = item.work
+  const badge = badgeOf(item)
+  return (
+    <button type="button" onClick={onChoose} aria-pressed={selected}
+            className="group block w-full text-left focus-visible:outline-none">
+      <span className={`relative block rounded-[3px_6px_6px_3px] transition duration-300 group-hover:-translate-y-1.5 group-hover:-rotate-1 group-focus-visible:ring-2 group-focus-visible:ring-coral ${selected ? 'ring-[3px] ring-coral ring-offset-[3px] ring-offset-paper' : ''}`}>
+        <BookCover title={w.title} author={w.authors.join(', ')} src={w.coverUrl} />
+        {badge && (
+          <span className={`absolute -right-2 -top-2 rotate-6 rounded-full px-2 py-0.5 text-[11px] font-semibold text-ink shadow-md ${item.status === 'READING' ? 'bg-mustard' : 'bg-paper-card'}`}>{badge}</span>
+        )}
+      </span>
+      <span className="mt-2.5 block line-clamp-1 text-sm font-medium">{w.title}</span>
+      <span className="block text-xs text-muted">{STATUS_LABELS[item.status]} · {OWNERSHIP_LABELS[item.ownership].toLowerCase()}</span>
+    </button>
+  )
+}
+
+const CIRCUMFERENCE = 2 * Math.PI * 50
+
+function GoalRing({ done, goal, year, onChange }) {
+  const offset = CIRCUMFERENCE * (1 - Math.min(1, done / goal))
+  return (
+    <div className="flex flex-[0_1_360px] items-center gap-5 rounded-xl bg-forest p-5 text-paper-card">
+      <svg viewBox="0 0 120 120" className="h-24 w-24 shrink-0" role="img" aria-label={`${done} of ${goal} books read in ${year}`}>
+        <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.15)" strokeWidth="12" />
+        <circle cx="60" cy="60" r="50" fill="none" stroke="#E3A92B" strokeWidth="12" strokeLinecap="round"
+                strokeDasharray={CIRCUMFERENCE} strokeDashoffset={offset} transform="rotate(-90 60 60)"
+                className="transition-[stroke-dashoffset] duration-700" />
+        <text x="60" y="60" textAnchor="middle" className="fill-paper-card font-serif text-[30px]">{done}</text>
+        <text x="60" y="80" textAnchor="middle" className="fill-[#D7DDD0] text-[12px]">of {goal}</text>
+      </svg>
+      <div className="min-w-0">
+        <p className="font-hand text-2xl text-mustard">{year} reading goal</p>
+        <p className="text-sm text-[#D7DDD0]">{done >= goal ? 'Goal reached. Treat yourself to a new one.' : `${goal - done} to go. You've got this.`}</p>
+        <div className="mt-2 flex gap-2">
+          <button type="button" onClick={() => onChange(goal - 1)} aria-label="Lower the goal" className="h-9 w-9 rounded-full border-[1.5px] border-paper-card text-lg leading-none">−</button>
+          <button type="button" onClick={() => onChange(goal + 1)} aria-label="Raise the goal" className="h-9 w-9 rounded-full border-[1.5px] border-paper-card text-lg leading-none">+</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function FinishedPile({ items, year }) {
+  if (items.length === 0) return null
+  const widths = [88, 78, 94, 82, 90]
+  return (
+    <section aria-labelledby="pile" className="rounded-xl border border-line bg-paper-card p-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="pile" className="font-serif text-2xl font-medium sm:text-[28px]">Finished in {year}</h2>
+        <span className="font-hand text-2xl text-forest">{items.length} {items.length === 1 ? 'book' : 'books'} and counting</span>
+      </div>
+      <ol className="mt-5 flex flex-col-reverse items-start gap-1">
+        {items.slice(0, 12).map((item, n) => {
+          const { bg, fg, light } = coverColours(item.work.title)
+          return (
+            <li key={item.id} className={`flex h-9 animate-rise items-center justify-between gap-3 rounded-[3px] px-4 ${light ? 'border-[1.5px] border-ink' : ''}`}
+                style={{ background: bg, color: fg, width: `calc(${widths[n % 5]}% - ${n * 10}px)`, marginLeft: n * 10, maxWidth: 380 }}>
+              <span className="truncate font-serif text-[15px]">{item.work.title}</span>
+              {item.rating > 0 && <span className="shrink-0 text-xs" aria-label={`${item.rating} stars`}>{'★'.repeat(item.rating)}</span>}
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+}
+
+function EmptyShelves() {
+  return (
+    <div className="overflow-hidden rounded-xl border border-line bg-paper-card text-center">
+      <div className="px-6 pb-8 pt-12">
+        <p className="hand">a little lonely in here</p>
+        <p className="mt-1 font-serif text-3xl">Start your shelves.</p>
+        <p className="mx-auto mt-3 max-w-md text-sm text-muted">
+          Scan the books on your shelves at home, search for ones you want to read, or add books from the shop. They
+          don&rsquo;t need to be bought here.
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-2.5">
+          <Link to="/discover/scan" className="btn-primary">Scan a barcode</Link>
+          <Link to="/discover" className="btn-secondary">Find a book</Link>
+        </div>
+      </div>
+      <div className="mx-auto flex h-24 max-w-sm items-end justify-center gap-1.5 px-6" aria-hidden="true">
+        {[['#C2562F', 56], ['#8FA58C', 72], ['#E3A92B', 64]].map(([bg, h]) => <span key={bg} className="w-8 rounded-t-[3px]" style={{ height: h, background: bg }} />)}
+        <span className="h-14 w-8 origin-bottom-left rotate-12 rounded-t-[3px] bg-plum" />
+      </div>
+      <div className="plank mx-6 mb-8" />
     </div>
   )
 }

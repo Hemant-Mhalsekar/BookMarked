@@ -10,52 +10,78 @@
     @apply font-serif font-medium tracking-tight;
   }
   input[type='radio'],
-  input[type='checkbox'] {
-    accent-color: #1b1c19;
+  input[type='checkbox'],
+  input[type='range'] {
+    accent-color: #c2562f;
   }
   ::selection {
     @apply bg-mustard text-mustard-ink;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
 @layer components {
   .input {
-    @apply block w-full rounded-sm border border-line bg-white px-3 py-2 text-sm
-      placeholder:text-slate-400 focus:border-ink focus:outline-none focus:ring-2 focus:ring-mustard/50
+    @apply block w-full rounded-lg border border-line bg-paper-card px-3.5 py-2.5 text-sm
+      placeholder:text-muted/70 focus:border-forest focus:outline-none focus:ring-2 focus:ring-mustard/50
       disabled:bg-paper-low;
   }
   .input-error {
     @apply border-coral-deep focus:border-coral-deep focus:ring-coral/20;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-sm px-5 py-2.5 text-sm font-medium
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium
       transition-colors duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-primary {
-    @apply btn bg-ink text-white hover:bg-black;
+    @apply btn bg-forest text-paper-card hover:bg-forest-deep;
   }
   .btn-secondary {
-    @apply btn border border-ink bg-white text-ink hover:bg-paper-low;
+    @apply btn border-[1.5px] border-ink bg-transparent text-ink hover:bg-paper-low;
+  }
+  .btn-accent {
+    @apply btn bg-mustard text-mustard-ink hover:bg-[#d69b1f];
   }
   .btn-danger {
-    @apply btn border border-coral-deep bg-white text-coral-deep hover:bg-blush/40;
+    @apply btn border border-coral-deep bg-paper-card text-coral-deep hover:bg-blush/60;
   }
   .card {
-    @apply border border-line bg-white p-6;
+    @apply rounded-xl border border-line bg-paper-card p-6;
   }
   .link {
     @apply font-medium text-ink underline decoration-line decoration-1 underline-offset-4
-      transition-colors hover:decoration-ink;
+      transition-colors hover:text-coral hover:decoration-coral;
   }
-  /* small uppercase kicker above editorial headlines */
+  /* small uppercase kicker above headlines */
   .eyebrow {
-    @apply text-xs font-medium uppercase tracking-[0.18em] text-muted;
+    @apply text-xs font-semibold uppercase tracking-[0.18em] text-coral-deep;
+  }
+  /* a handwritten aside ("open late, kettle's on") */
+  .hand {
+    @apply font-hand text-2xl leading-tight text-coral;
   }
   .price {
-    @apply font-mono tabular-nums;
+    @apply font-medium tabular-nums;
   }
   .section-title {
-    @apply font-serif text-3xl font-medium tracking-tight sm:text-4xl;
+    @apply font-serif text-3xl font-medium tracking-tight sm:text-[42px] sm:leading-tight;
+  }
+  .chip {
+    @apply inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border-[1.5px] border-line
+      bg-paper-card px-4 text-sm font-medium text-ink transition-colors hover:bg-paper-low;
+  }
+  .chip-on {
+    @apply border-forest bg-forest text-paper-card hover:bg-forest;
+  }
+  /* the wooden plank books stand on */
+  .plank {
+    @apply h-5 rounded-sm bg-wood shadow-shelf;
   }
   .no-scrollbar::-webkit-scrollbar {
     display: none;

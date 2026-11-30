@@ -38,7 +38,7 @@ export default function AddToLibrary({ target, libraryItemId, via = 'SEARCH', co
   if (user?.accountType === 'STAFF') return null
   if (libraryItemId || added) {
     return (
-      <Link to="/library" className={`inline-flex items-center gap-1.5 text-[13px] font-medium text-ink ${compact ? '' : 'border border-line bg-paper-low px-3 py-2'}`}>
+      <Link to="/library" className={`inline-flex items-center gap-1.5 text-[13px] font-medium text-forest ${compact ? '' : 'min-h-[44px] rounded-full bg-forest-soft px-4'}`}>
         <span aria-hidden="true">✓</span> {added ?? 'In your library'}
       </Link>
     )
@@ -66,11 +66,11 @@ export default function AddToLibrary({ target, libraryItemId, via = 'SEARCH', co
       </button>
       {hint && <span className="ml-2 text-muted">{hint}</span>}
       {open && (
-        <ul role="menu" className="absolute left-0 z-30 mt-1 w-56 border border-line bg-white py-1 text-sm shadow-lg">
+        <ul role="menu" className="absolute left-0 z-30 mt-2 w-60 overflow-hidden rounded-xl border border-line bg-paper-card py-1 text-sm shadow-lg">
           {ADD_CHOICES.map((c) => (
             <li key={c.key} role="none">
               <button type="button" role="menuitem" onClick={() => choose(c)}
-                      className="block w-full px-4 py-2 text-left hover:bg-paper-low focus:bg-paper-low focus:outline-none">
+                      className="block w-full px-4 py-2.5 text-left hover:bg-paper-low focus:bg-paper-low focus:outline-none">
                 {c.label}
               </button>
             </li>

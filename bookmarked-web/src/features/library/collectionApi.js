@@ -40,9 +40,9 @@ export const {
 export const STATUS_LABELS = {
   WANT_TO_READ: 'Want to read',
   READING: 'Reading',
-  COMPLETED: 'Completed',
+  COMPLETED: 'Finished',
   UNREAD: 'Not started',
-  SKIPPED: 'Skipped',
+  SKIPPED: 'Set aside',
 }
 
 export const OWNERSHIP_LABELS = {

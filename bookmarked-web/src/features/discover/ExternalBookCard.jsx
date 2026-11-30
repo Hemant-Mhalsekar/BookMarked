@@ -8,7 +8,7 @@ export default function ExternalBookCard({ result, via = 'SEARCH' }) {
   const author = b.authors?.join(', ')
   const google = b.source === 'GOOGLE_BOOKS'
   return (
-    <article className="flex gap-4 border-b border-line py-5 last:border-b-0">
+    <article className="flex gap-4 border-b border-dashed border-line py-6 last:border-b-0">
       <div className="w-20 shrink-0 sm:w-24">
         <BookCover title={b.title} author={author} src={b.coverUrl} />
       </div>
@@ -22,11 +22,11 @@ export default function ExternalBookCard({ result, via = 'SEARCH' }) {
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           {result.storeSlug ? (
-            <Link to={`/book/${result.storeSlug}`} className="bg-mustard px-2 py-1 text-xs font-medium text-mustard-ink hover:bg-mustard/80">
+            <Link to={`/book/${result.storeSlug}`} className="rounded-full bg-mustard px-3 py-1 text-xs font-semibold text-mustard-ink hover:bg-mustard/80">
               Sold by BookMarked · View in shop
             </Link>
           ) : (
-            <span className="border border-line px-2 py-1 text-xs text-muted">Found on {result.sourceLabel}</span>
+            <span className="rounded-full border border-line px-3 py-1 text-xs text-muted">Found on {result.sourceLabel}</span>
           )}
           <AddToLibrary target={{ source: b.source, ref: b.ref }} libraryItemId={result.libraryItemId} via={via} compact />
           {b.infoUrl?.startsWith('https://') && (

@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { useSelector } from 'react-redux'
 import { Link, useSearchParams } from 'react-router-dom'
 import { BRAND } from '../../brand'
 import BookCover from '../../components/BookCover'
 import { Alert, FullPageSpinner, Spinner } from '../../components/ui'
 import { parseApiError } from '../../utils/errors'
+import { selectUser } from '../auth/authSlice'
 import { formatDateTime } from '../../utils/format'
 import { fileUrl, progressPercent, progressText, useDownloadLinkMutation, useLibraryQuery } from './libraryApi'
 import MyBooks from './MyBooks'
@@ -17,21 +19,26 @@ const TABS = [
 export default function LibraryPage() {
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab') === 'purchased' ? 'purchased' : 'books'
+  const user = useSelector(selectUser)
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8">
-      <h1 className="font-serif text-4xl font-medium tracking-tight">{BRAND.library}</h1>
-      <p className="mt-1 text-[15px] text-muted">Every book you own, are reading or want to read, and the e-books you bought here.</p>
-      <div role="tablist" aria-label="Library sections" className="mt-6 flex gap-6 border-b border-line">
-        {TABS.map((t) => (
-          <button key={t.key} type="button" role="tab" id={`tab-${t.key}`} aria-selected={tab === t.key} aria-controls={`panel-${t.key}`}
-                  onClick={() => setParams(t.key === 'books' ? {} : { tab: t.key })}
-                  className={`-mb-px border-b-2 pb-3 text-sm font-medium ${tab === t.key ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'}`}>
-            {t.label}
-          </button>
-        ))}
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8 sm:py-12">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="hand">{user ? `${user.fullName.split(' ')[0]}'s shelves` : 'your shelves'}</p>
+          <h1 className="text-[42px] leading-none sm:text-[56px]">{BRAND.library}</h1>
+        </div>
+        <div role="tablist" aria-label="Library sections" className="flex rounded-full bg-kraft p-1">
+          {TABS.map((t) => (
+            <button key={t.key} type="button" role="tab" id={`tab-${t.key}`} aria-selected={tab === t.key} aria-controls={`panel-${t.key}`}
+                    onClick={() => setParams(t.key === 'books' ? {} : { tab: t.key })}
+                    className={`min-h-[40px] rounded-full px-4 text-sm font-medium transition-colors ${tab === t.key ? 'bg-ink text-paper-card' : 'text-ink hover:bg-paper-low'}`}>
+              {t.label}
+            </button>
+          ))}
+        </div>
       </div>
-      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="mt-6">
+      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="mt-8">
         {tab === 'books' ? <MyBooks /> : <PurchasedEbooks />}
       </div>
     </div>
@@ -93,8 +100,8 @@ function LibraryCard({ book, onMessage }) {
         <p className="truncate text-xs text-slate-500">{book.authors.join(', ')}</p>
         {progress ? (
           <>
-            <div className="mt-2 h-1.5 rounded-full bg-slate-200" aria-hidden="true">
-              <div className="h-1.5 rounded-full bg-brand-700" style={{ width: `${percent}%` }} />
+            <div className="mt-2 h-1.5 rounded-full bg-line" aria-hidden="true">
+              <div className="h-1.5 rounded-full bg-coral" style={{ width: `${percent}%` }} />
             </div>
             <p className="mt-1 text-[11px] text-slate-500">{progress}</p>
           </>
