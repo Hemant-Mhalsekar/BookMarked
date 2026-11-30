@@ -61,7 +61,7 @@ public class CollectionService {
 
     public record Item(Long id, String status, String ownership, Integer rating, String notes, Integer progressPercent,
                        Integer currentPage, String addedVia, Instant startedAt, Instant finishedAt, Instant createdAt,
-                       Instant updatedAt, WorkView work, EditionView edition) {
+                       Instant updatedAt, WorkView work, EditionView edition, boolean newlyAdded) {
     }
 
     public record AddResult(Item item, boolean created) {
@@ -75,7 +75,7 @@ public class CollectionService {
             select li.id, li.status, li.ownership, li.rating, li.notes, li.progress_percent, li.current_page, li.added_via,
                    li.started_at, li.finished_at, li.created_at, li.updated_at,
                    w.id, w.title, w.subtitle, w.authors, w.cover_url, w.first_published_year, w.source, w.source_ref, b.slug,
-                   e.id, e.isbn13, e.isbn10, e.publisher, e.published_date, e.page_count, e.format, b.active
+                   e.id, e.isbn13, e.isbn10, e.publisher, e.published_date, e.page_count, e.format, b.active, li.is_new
             from library_items li
             join works w on w.id = li.work_id
             left join books b on b.id = w.book_id
@@ -230,10 +230,17 @@ public class CollectionService {
         }
         jdbc.update("""
                 update library_items set status = ?, ownership = ?, rating = ?, notes = ?, progress_percent = ?,
-                       current_page = ?, started_at = ?, finished_at = ?, updated_at = ?
+                       current_page = ?, started_at = ?, finished_at = ?, updated_at = ?, is_new = false
                 where id = ? and user_id = ?
                 """, status, ownership, rating, notes, progress, page, ts(started), ts(finished), ts(now), id, caller.id());
         return get(caller, id);
+    }
+
+    /** "Got it": the new-book notes on My Library are cleared. */
+    @Transactional
+    public void markSeen(AuthUser caller) {
+        CustomerOnly.require(caller);
+        jdbc.update("update library_items set is_new = false where user_id = ? and is_new", caller.id());
     }
 
     @Transactional
@@ -325,6 +332,7 @@ public class CollectionService {
                         rs.getString(17), integer(rs, 18), rs.getString(19), rs.getString(20),
                         storeActive ? rs.getString(21) : null),
                 editionId == null ? null : new EditionView(editionId, rs.getString(23), rs.getString(24), rs.getString(25),
-                        rs.getString(26), integer(rs, 27), rs.getString(28)));
+                        rs.getString(26), integer(rs, 27), rs.getString(28)),
+                rs.getBoolean(30));
     };
 }

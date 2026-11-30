@@ -5,12 +5,12 @@ import { Alert, Spinner } from '../../components/ui'
 import { coverColours } from '../../utils/coverColours'
 import { parseApiError } from '../../utils/errors'
 import BookPanel from './BookPanel'
-import { OWNERSHIP_LABELS, STATUS_LABELS, useLibraryItemsQuery } from './collectionApi'
+import { OWNERSHIP_LABELS, STATUS_LABELS, useLibraryItemsQuery, useMarkLibrarySeenMutation } from './collectionApi'
 import { finishedIn, readGoal, saveGoal } from './readingGoal'
 
 const SHELVES = [
   { key: 'reading', name: 'Currently reading', note: 'bookmark in, kettle on', statuses: ['READING'] },
-  { key: 'want', name: 'Want to read', note: 'the to-be-read pile', statuses: ['WANT_TO_READ', 'UNREAD'] },
+  { key: 'want', name: 'To read', note: 'the to-be-read pile', statuses: ['WANT_TO_READ', 'UNREAD'] },
   { key: 'skipped', name: 'Set aside', note: 'maybe another time', statuses: ['SKIPPED'], hideEmpty: true },
   { key: 'done', name: 'Finished', note: 'the good ones stay', statuses: ['COMPLETED'] },
 ]
@@ -23,9 +23,15 @@ const COPIES = [
 ]
 
 function badgeOf(item) {
+  if (item.newlyAdded) return 'new'
   if (item.status === 'READING') return `${item.progressPercent ?? 0}%`
   if (item.status === 'COMPLETED') return item.rating ? `★${item.rating}` : null
   return item.ownership !== 'NONE' ? 'owned' : null
+}
+
+function stickerTone(item) {
+  if (item.newlyAdded) return 'animate-pulse bg-coral-deep text-paper-card uppercase tracking-wide'
+  return item.status === 'READING' ? 'bg-mustard text-ink' : 'bg-paper-card text-ink'
 }
 
 /** /library "My books": your shelves of every book you track, bought here or not. */
@@ -80,8 +86,11 @@ export default function MyBooks() {
   const finished = finishedIn(items, year)
   const owned = items.filter((i) => i.ownership !== 'NONE').length
 
+  const fresh = items.filter((i) => i.newlyAdded)
+
   return (
     <div>
+      {fresh.length > 0 && <NewArrivals items={fresh} onOpen={choose} />}
       <div className="flex flex-wrap items-center justify-between gap-6">
         <dl className="grid flex-[1_1_300px] grid-cols-2 gap-4 sm:flex sm:gap-9">
           {[
@@ -116,7 +125,7 @@ export default function MyBooks() {
           ))}
         </div>
         <span className="flex-1" />
-        <Link to="/discover/scan" className="btn bg-coral text-paper-card hover:bg-coral-deep">+ Add a book</Link>
+        <Link to="/discover/scan" className="btn bg-coral-deep text-paper-card hover:bg-[#8a2f15]">+ Add a book</Link>
       </div>
       <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="group" aria-label="Which copies">
         {COPIES.map((c) => (
@@ -173,6 +182,41 @@ export default function MyBooks() {
   )
 }
 
+/** "New book added": what your latest orders put on your shelves, until you say "Got it". */
+function NewArrivals({ items, onOpen }) {
+  const [seen, { isLoading }] = useMarkLibrarySeenMutation()
+  const names = items.slice(0, 3).map((i) => i.work.title)
+  return (
+    <section aria-label="New books on your shelves" role="status"
+             className="relative mb-8 flex animate-pop flex-wrap items-center gap-5 overflow-hidden rounded-xl bg-coral-deep p-5 text-paper-card sm:p-6">
+      <span className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[radial-gradient(circle,rgba(227,169,43,.55),transparent_70%)]" aria-hidden="true" />
+      <div className="flex shrink-0 items-end gap-1" aria-hidden="true">
+        {items.slice(0, 3).map((i) => {
+          const { bg, light } = coverColours(i.work.title)
+          return <span key={i.id} className={`h-16 w-5 animate-drop rounded-t-[3px] ${light ? 'border-2 border-b-0 border-ink' : ''}`} style={{ background: bg }} />
+        })}
+      </div>
+      <div className="relative min-w-0 flex-[1_1_240px]">
+        <p className="font-hand text-2xl leading-none text-mustard-soft">fresh from your orders</p>
+        <p className="mt-1 font-serif text-2xl leading-tight">
+          {items.length === 1 ? 'New book added to your shelves' : `${items.length} new books added to your shelves`}
+        </p>
+        <p className="mt-1 text-sm text-paper-card/85">
+          {names.join(', ')}{items.length > 3 ? ` and ${items.length - 3} more` : ''}
+        </p>
+      </div>
+      <div className="relative flex flex-wrap gap-2">
+        <button type="button" onClick={() => onOpen(items[0].id)} className="btn bg-paper-card text-ink hover:bg-paper">
+          Take a look
+        </button>
+        <button type="button" onClick={() => seen()} disabled={isLoading} className="btn border-[1.5px] border-paper-card text-paper-card hover:bg-white/10">
+          Got it
+        </button>
+      </div>
+    </section>
+  )
+}
+
 function ShelfRow({ shelf, books, selectedId, onChoose }) {
   return (
     <section aria-labelledby={`shelf-${shelf.key}`}>
@@ -207,7 +251,7 @@ function Spine({ item, selected, onChoose }) {
             className={`relative flex shrink-0 flex-col items-center justify-between rounded-t-[3px] pb-3.5 pt-5 transition-transform duration-300 ease-editorial hover:-translate-y-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral ${light ? 'border-2 border-b-0 border-ink' : ''} ${selected ? '-translate-y-3.5 shadow-[0_0_0_3px_#EADBC3,0_0_0_6px_#C2562F]' : 'shadow-[inset_4px_0_0_rgba(255,255,255,.12),inset_-4px_0_0_rgba(0,0,0,.15)]'}`}
             style={{ width, height, background: bg, color: fg }}>
       {badge && (
-        <span className={`absolute -top-3 left-1/2 -translate-x-1/2 -rotate-6 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold text-ink shadow-md ${item.status === 'READING' ? 'bg-mustard' : 'bg-paper-card'}`}>
+        <span className={`absolute -top-3 left-1/2 -translate-x-1/2 -rotate-6 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold shadow-md ${stickerTone(item)}`}>
           {badge}
         </span>
       )}
@@ -226,7 +270,7 @@ function CoverTile({ item, selected, onChoose }) {
       <span className={`relative block rounded-[3px_6px_6px_3px] transition duration-300 group-hover:-translate-y-1.5 group-hover:-rotate-1 group-focus-visible:ring-2 group-focus-visible:ring-coral ${selected ? 'ring-[3px] ring-coral ring-offset-[3px] ring-offset-paper' : ''}`}>
         <BookCover title={w.title} author={w.authors.join(', ')} src={w.coverUrl} />
         {badge && (
-          <span className={`absolute -right-2 -top-2 rotate-6 rounded-full px-2 py-0.5 text-[11px] font-semibold text-ink shadow-md ${item.status === 'READING' ? 'bg-mustard' : 'bg-paper-card'}`}>{badge}</span>
+          <span className={`absolute -right-2 -top-2 rotate-6 rounded-full px-2 py-0.5 text-[11px] font-semibold shadow-md ${stickerTone(item)}`}>{badge}</span>
         )}
       </span>
       <span className="mt-2.5 block line-clamp-1 text-sm font-medium">{w.title}</span>
