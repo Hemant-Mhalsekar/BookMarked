@@ -41,7 +41,6 @@ export const TYPE_TONE = {
   REFUND_PROCESSED: 'bg-emerald-600',
   REFUND_FAILED: 'bg-red-600',
   RETURN_UPDATE: 'bg-amber-500',
-  LIBRARY_ADDED: 'bg-coral',
   NEW_ORDER: 'bg-brand-700',
   LOW_STOCK: 'bg-amber-500',
   NEW_RETURN: 'bg-amber-500',

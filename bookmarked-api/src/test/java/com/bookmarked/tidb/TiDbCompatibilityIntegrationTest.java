@@ -159,11 +159,15 @@ class TiDbCompatibilityIntegrationTest {
                 .andExpect(jsonPath("$.content[0].orders").value(1));
         mvc.perform(bearer(admin, get("/api/admin/audit"))).andExpect(status().isOk());
 
-        // My Library collection tables (V9): add the store book, track it, read the stats
+        // My Library collection tables (V9, V10): the COD order already put the book on the shelves,
+        // so adding it again returns the existing item; then track it and read the stats
         long bookId = created.get("id").asLong();
         String item = mvc.perform(bearer(customer, post("/api/library/items")).contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(Map.of("bookId", bookId, "ownership", "physical"))))
-                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+                .andExpect(status().isOk()).andExpect(jsonPath("$.created").value(false))
+                .andExpect(jsonPath("$.item.addedVia").value("PURCHASE"))
+                .andExpect(jsonPath("$.item.newlyAdded").value(true))
+                .andReturn().getResponse().getContentAsString();
         long itemId = json.readTree(item).get("item").get("id").asLong();
         mvc.perform(bearer(customer, org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .patch("/api/library/items/" + itemId)).contentType(MediaType.APPLICATION_JSON)

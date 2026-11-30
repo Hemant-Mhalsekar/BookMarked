@@ -176,12 +176,15 @@ public class OrderOperations {
             }
         }
         removeFromStack(order);
-        shelveBooks(order);
+        List<String> shelved = shelveBooks(order);
         sendConfirmation(order, hasEbooks, hasPhysical);
         String link = "/orders/" + order.getOrderNumber();
-        notifications.notify(order.getUserId(), Type.ORDER_PLACED, "Order " + order.getOrderNumber() + " confirmed",
-                hasEbooks && !hasPhysical ? "Your e-books are ready in My Library." : "We'll let you know when it ships.",
-                link);
+        // one notification per order; My Library itself says "new book added"
+        String message = hasEbooks && !hasPhysical ? "Your e-books are ready in My Library." : "We'll let you know when it ships.";
+        if (!shelved.isEmpty() && hasPhysical) {
+            message += shelved.size() == 1 ? " It's already on your shelves in My Library." : " They're already on your shelves in My Library.";
+        }
+        notifications.notify(order.getUserId(), Type.ORDER_PLACED, "Order " + order.getOrderNumber() + " confirmed", message, link);
         if (hasPhysical) {
             notifications.notifyStaff("ORDER_UPDATE", Type.NEW_ORDER, "New order " + order.getOrderNumber(),
                     rupees(order.getTotal()) + " · " + (order.getPaymentMethod() == OrderEnums.PaymentMethod.COD
@@ -191,20 +194,12 @@ public class OrderOperations {
         refreshOrderStatus(order);   // an e-book-only order is complete straight away
     }
 
-    /** Every bought book goes on the buyer's shelves (My Library), flagged as new. */
-    private void shelveBooks(PurchaseOrder order) {
+    /** Every bought book goes on the buyer's shelves (My Library), flagged as new. Returns their titles. */
+    private List<String> shelveBooks(PurchaseOrder order) {
         List<PurchaseShelf.Bought> bought = order.getItems().stream()
                 .map(i -> new PurchaseShelf.Bought(i.getVariant().getBook(), i.getFormat()))
                 .toList();
-        List<String> added = shelf.shelve(order.getUserId(), bought, true);
-        if (added.isEmpty()) {
-            return;
-        }
-        String title = added.size() == 1 ? "New book added to My Library" : added.size() + " new books added to My Library";
-        String names = String.join(", ", added);
-        notifications.notify(order.getUserId(), Type.LIBRARY_ADDED, title,
-                (names.length() > 180 ? names.substring(0, 177) + "…" : names) + ". They're waiting on your shelves.",
-                "/library");
+        return shelf.shelve(order.getUserId(), bought, true);
     }
 
     public void cancelItems(PurchaseOrder order, String note) {
