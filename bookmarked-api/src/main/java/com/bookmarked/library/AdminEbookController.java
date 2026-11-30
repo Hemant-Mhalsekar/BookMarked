@@ -32,7 +32,7 @@ public class AdminEbookController {
         return files.info(variantId);
     }
 
-    @Operation(summary = "Upload or replace the full PDF or CBZ (max 100 MB); a sample is cut from it automatically")
+    @Operation(summary = "Upload or replace the full PDF or CBZ (max 200 MB); a sample is cut from it automatically")
     @PutMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAuthority('BOOK_WRITE')")
     public EbookFileService.EbookFileInfo upload(@PathVariable long variantId, @RequestPart("file") MultipartFile file) {

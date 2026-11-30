@@ -253,7 +253,7 @@ pack / ship / deliver / cancel actions, Refunds with retry, and live counts on t
 
 ## What Step 6 includes: e-books
 
-- **Uploads (staff, `PUT /api/admin/variants/{id}/ebook`)**: PDF only, up to 100 MB. The file type is checked from its
+- **Uploads (staff, `PUT /api/admin/variants/{id}/ebook`)**: PDF or CBZ comic, up to 200 MB. The file type is checked from its
   first bytes and the whole PDF is opened (broken, empty or password-protected files are refused). A sample of the
   first pages (about a tenth, at most 10) is cut automatically; staff can replace it with their own. The page count is
   saved on the format

@@ -3,7 +3,6 @@ package com.bookmarked.library;
 import com.bookmarked.common.ApiException;
 import com.bookmarked.order.InvoiceService;
 import org.apache.pdfbox.Loader;
-import org.apache.pdfbox.io.RandomAccessReadBuffer;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -30,7 +29,8 @@ public class PdfTools {
 
     /** Every PDF starts with these bytes; the file name and Content-Type can lie, this can't. */
     private static final byte[] MAGIC = {'%', 'P', 'D', 'F', '-'};
-    public static final long MAX_BYTES = 100L * 1024 * 1024;
+    /** The largest e-book file staff can upload (PDF or CBZ). */
+    public static final long MAX_BYTES = 200L * 1024 * 1024;
     public static final int MAX_SAMPLE_PAGES = 10;
 
     public record Inspection(int pages) {
@@ -49,7 +49,7 @@ public class PdfTools {
         try {
             if (Files.size(file) > MAX_BYTES) {
                 throw new ApiException(org.springframework.http.HttpStatus.PAYLOAD_TOO_LARGE, "FILE_TOO_LARGE",
-                        "PDFs can be up to 100 MB.");
+                        "PDFs can be up to 200 MB.");
             }
             if (!looksLikePdf(file)) {
                 throw ApiException.badRequest("NOT_A_PDF", "That file isn't a PDF.");
@@ -102,7 +102,9 @@ public class PdfTools {
         String diagonal = InvoiceService.clean(buyerEmail);
         PDFont font = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
 
-        try (PDDocument doc = Loader.loadPDF(new RandomAccessReadBuffer(source))) {
+        // big books (up to 200 MB) are read from a temporary file, not held whole in memory
+        Path temp = Files.createTempFile("bm-watermark-", ".pdf");
+        try (PDDocument doc = loadSpooled(source, temp)) {
             PDExtendedGraphicsState faint = new PDExtendedGraphicsState();
             faint.setNonStrokingAlphaConstant(0.08f);
             PDExtendedGraphicsState soft = new PDExtendedGraphicsState();
@@ -142,6 +144,13 @@ public class PdfTools {
             info.setKeywords(InvoiceService.clean("Licensed to " + buyerEmail));
             info.setCustomMetadataValue("BookMarkedLicensee", InvoiceService.clean(buyerName + " <" + buyerEmail + ">"));
             doc.save(out);
+        } finally {
+            Files.deleteIfExists(temp);
         }
+    }
+
+    private static PDDocument loadSpooled(InputStream source, Path temp) throws IOException {
+        Files.copy(source, temp, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        return Loader.loadPDF(temp.toFile());
     }
 }

@@ -203,7 +203,7 @@ public class EbookFileService {
             throw ApiException.badRequest("FILE_REQUIRED", "Choose a PDF or CBZ to upload.");
         }
         if (file.getSize() > PdfTools.MAX_BYTES) {
-            throw new ApiException(org.springframework.http.HttpStatus.PAYLOAD_TOO_LARGE, "FILE_TOO_LARGE", "E-book files can be up to 100 MB.");
+            throw new ApiException(org.springframework.http.HttpStatus.PAYLOAD_TOO_LARGE, "FILE_TOO_LARGE", "E-book files can be up to 200 MB.");
         }
         try {
             Path temp = Files.createTempFile("bm-upload-", ".upload");
