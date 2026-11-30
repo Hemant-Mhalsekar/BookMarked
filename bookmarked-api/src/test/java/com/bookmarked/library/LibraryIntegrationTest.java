@@ -50,6 +50,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -265,6 +266,42 @@ class LibraryIntegrationTest {
         mvc.perform(as(newCustomer(false), put("/api/library/" + ebook + "/progress"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"page\":2,\"totalPages\":8}"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void bookmarks_are_kept_per_reader_one_per_page() throws Exception {
+        long ebook = createEbook("Library Bookmarks");
+        upload(ebook, "book.pdf", pdf(12, "Library Bookmarks"), 200, null);
+        Customer c = newCustomer(false);
+        buyEbook(c, ebook);
+        String url = "/api/library/" + ebook + "/bookmarks";
+
+        JsonNode first = json.readTree(mvc.perform(as(c, post(url)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"page\":7,\"label\":\"  The storm  \"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(first.get("page").asInt()).isEqualTo(7);
+        assertThat(first.get("label").asText()).isEqualTo("The storm");
+        // the same page again keeps the one bookmark
+        JsonNode again = json.readTree(mvc.perform(as(c, post(url)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"page\":7}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(again.get("id").asLong()).isEqualTo(first.get("id").asLong());
+        mvc.perform(as(c, post(url)).contentType(MediaType.APPLICATION_JSON).content("{\"page\":2}")).andExpect(status().isOk());
+        mvc.perform(as(c, post(url)).contentType(MediaType.APPLICATION_JSON).content("{\"page\":0}")).andExpect(status().isBadRequest());
+
+        JsonNode list = fetch(c, url);
+        assertThat(list).hasSize(2);
+        assertThat(list.get(0).get("page").asInt()).isEqualTo(2);
+        assertThat(list.get(1).get("page").asInt()).isEqualTo(7);
+
+        // someone who doesn't own the book sees nothing and can't touch them
+        Customer other = newCustomer(false);
+        mvc.perform(as(other, get(url))).andExpect(status().isNotFound());
+        mvc.perform(as(other, delete(url + "/" + first.get("id").asLong()))).andExpect(status().isNotFound());
+
+        mvc.perform(as(c, delete(url + "/" + first.get("id").asLong()))).andExpect(status().isNoContent());
+        mvc.perform(as(c, delete(url + "/" + first.get("id").asLong()))).andExpect(status().isNotFound());
+        assertThat(fetch(c, url)).hasSize(1);
     }
 
     @Test
