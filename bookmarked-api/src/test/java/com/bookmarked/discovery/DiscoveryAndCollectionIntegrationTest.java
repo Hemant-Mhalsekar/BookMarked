@@ -1,0 +1,285 @@
+package com.bookmarked.discovery;
+
+import com.bookmarked.catalog.CategoryRepository;
+import com.bookmarked.common.RateLimitService;
+import com.bookmarked.mail.MailService;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Discover (store first, then external sources) and My Library collection, with the
+ * Open Library provider replaced by a mock so no network is used.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Testcontainers
+@TestPropertySource(properties = {
+        "app.seed.demo-catalog=false",
+        "app.seed.super-admin-email=admin@discover.test",
+        "app.seed.super-admin-password=Admin@12345",
+        "app.seed.super-admin-phone=9000000016",
+        "app.cookie.secure=false"
+})
+class DiscoveryAndCollectionIntegrationTest {
+
+    private static final AtomicInteger SERIAL = new AtomicInteger(100);
+
+    @Container
+    @ServiceConnection
+    static MySQLContainer<?> mysql = new MySQLContainer<>("mysql:8.4");
+
+    @Autowired
+    MockMvc mvc;
+    @Autowired
+    ObjectMapper json;
+    @Autowired
+    CategoryRepository categories;
+
+    @MockitoBean
+    OpenLibraryProvider openLibrary;
+    @MockitoBean
+    MailService mail;
+    @MockitoBean
+    RateLimitService rateLimit;
+
+    private String admin;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        when(openLibrary.id()).thenReturn("OPEN_LIBRARY");
+        when(openLibrary.label()).thenReturn("Open Library");
+        when(openLibrary.enabled()).thenReturn(true);
+        admin = login("admin@discover.test", "Admin@12345");
+    }
+
+    @Test
+    void search_shows_the_store_first_then_external_books_marked_when_sold_here() throws Exception {
+        String sold = isbn13(4100);
+        storeBook("Quillmere Chronicles", sold);
+        when(openLibrary.search(eq("quillmere"), eq(BookMetadataProvider.Field.ANY), anyInt())).thenReturn(List.of(
+                book("OL101W", "Quillmere Chronicles", sold),
+                book("OL102W", "Quillmere: A Companion", isbn13(4101))));
+
+        mvc.perform(get("/api/discover/search").param("q", "quillmere")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.store[0].book.title").value("Quillmere Chronicles"))
+                .andExpect(jsonPath("$.externalSource").value("Open Library"))
+                .andExpect(jsonPath("$.external[0].storeSlug").value("quillmere-chronicles"))
+                .andExpect(jsonPath("$.external[1].storeSlug").doesNotExist())
+                .andExpect(jsonPath("$.external[1].book.ref").value("OL102W"));
+
+        mvc.perform(get("/api/discover/search").param("q", "x")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/discover/search").param("q", "123").param("field", "isbn"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("INVALID_ISBN"));
+        mvc.perform(get("/api/discover/search").param("q", "dune").param("field", "colour"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("INVALID_FIELD"));
+    }
+
+    @Test
+    void an_unreachable_source_is_reported_without_failing_the_search() throws Exception {
+        when(openLibrary.search(eq("tarnwick"), any(), anyInt()))
+                .thenThrow(new BookMetadataProvider.ProviderUnavailableException("down", null));
+        mvc.perform(get("/api/discover/search").param("q", "tarnwick")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.unavailable[0]").value("Open Library"))
+                .andExpect(jsonPath("$.external").isEmpty());
+    }
+
+    @Test
+    void isbn_lookup_checks_the_store_then_external_sources() throws Exception {
+        String sold = isbn13(4200);
+        storeBook("Lanternfall", sold);
+        String external = isbn13(4201);
+        when(openLibrary.byIsbn(external)).thenReturn(Optional.of(book("OL201W", "Harbour of Glass", external)));
+        when(openLibrary.byIsbn(isbn13(4202))).thenReturn(Optional.empty());
+
+        mvc.perform(get("/api/discover/isbn/" + sold)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.storeBook.book.title").value("Lanternfall"));
+        // an ISBN-10 is accepted and answered as ISBN-13
+        String isbn10 = Isbns.toIsbn10(external).orElseThrow();
+        mvc.perform(get("/api/discover/isbn/" + isbn10)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.isbn13").value(external))
+                .andExpect(jsonPath("$.storeBook").doesNotExist())
+                .andExpect(jsonPath("$.external.book.title").value("Harbour of Glass"));
+        mvc.perform(get("/api/discover/isbn/" + isbn13(4202))).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("BOOK_NOT_FOUND"));
+        mvc.perform(get("/api/discover/isbn/9780306406158")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("INVALID_ISBN"));
+    }
+
+    @Test
+    void readers_build_a_private_library_from_scans_searches_and_the_store() throws Exception {
+        Reader reader = reader();
+        Reader other = reader();
+        String scanned = isbn13(4300);
+        when(openLibrary.byIsbn(scanned)).thenReturn(Optional.of(book("OL301W", "The Salt Orchard", scanned)));
+        when(openLibrary.byRef("OL302W")).thenReturn(Optional.of(book("OL302W", "Nine Bridges", isbn13(4302))));
+        long storeId = storeBookId(storeBook("Paper Lanterns", isbn13(4303)));
+
+        // scanned off the shelf: owned, not started
+        JsonNode first = add(reader, Map.of("isbn", scanned, "ownership", "physical", "via", "scan"), 201);
+        long scannedId = first.get("item").get("id").asLong();
+        assertThat(first.get("item").get("status").asText()).isEqualTo("UNREAD");
+        assertThat(first.get("item").get("edition").get("isbn13").asText()).isEqualTo(scanned);
+        // adding again doesn't duplicate
+        JsonNode again = add(reader, Map.of("isbn", scanned), 200);
+        assertThat(again.get("created").asBoolean()).isFalse();
+        assertThat(again.get("item").get("id").asLong()).isEqualTo(scannedId);
+
+        // from a search result, and from the store
+        long refId = add(reader, Map.of("source", "OPEN_LIBRARY", "ref", "OL302W"), 201).get("item").get("id").asLong();
+        JsonNode fromStore = add(reader, Map.of("bookId", storeId, "via", "store"), 201);
+        assertThat(fromStore.get("item").get("work").get("storeSlug").asText()).isEqualTo("paper-lanterns");
+        assertThat(fromStore.get("item").get("status").asText()).isEqualTo("WANT_TO_READ");
+
+        // the same scanned book is the same shared work for another reader, but their own entry
+        add(other, Map.of("isbn", scanned, "status", "completed"), 201);
+
+        // filters and stats
+        mvc.perform(as(reader, get("/api/library/items")).param("ownership", "physical"))
+                .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].id").value((int) scannedId));
+        mvc.perform(as(reader, get("/api/library/items"))).andExpect(jsonPath("$.length()").value(3));
+        mvc.perform(as(reader, get("/api/library/items/stats")))
+                .andExpect(jsonPath("$.total").value(3)).andExpect(jsonPath("$.wantToRead").value(2))
+                .andExpect(jsonPath("$.physical").value(1));
+
+        // progress starts reading; completing sets 100% and a finish date; rating 0 clears
+        mvc.perform(patchItem(reader, refId, Map.of("progressPercent", 40))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("READING")).andExpect(jsonPath("$.startedAt").exists());
+        mvc.perform(patchItem(reader, refId, Map.of("status", "completed", "rating", 5, "notes", "Loved the ending")))
+                .andExpect(jsonPath("$.progressPercent").value(100)).andExpect(jsonPath("$.finishedAt").exists())
+                .andExpect(jsonPath("$.rating").value(5));
+        mvc.perform(patchItem(reader, refId, Map.of("rating", 0))).andExpect(jsonPath("$.rating").doesNotExist());
+        mvc.perform(patchItem(reader, refId, Map.of("status", "lost"))).andExpect(status().isBadRequest());
+
+        // search now knows what's in this reader's library
+        when(openLibrary.search(eq("salt orchard"), any(), anyInt()))
+                .thenReturn(List.of(book("OL301W", "The Salt Orchard", scanned)));
+        mvc.perform(as(reader, get("/api/discover/search")).param("q", "salt orchard"))
+                .andExpect(jsonPath("$.external[0].libraryItemId").value((int) scannedId));
+
+        // nobody else can see, change or remove it
+        mvc.perform(as(other, get("/api/library/items/" + scannedId))).andExpect(status().isNotFound());
+        mvc.perform(patchItem(other, scannedId, Map.of("status", "reading"))).andExpect(status().isNotFound());
+        mvc.perform(as(other, delete("/api/library/items/" + scannedId))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/library/items")).andExpect(status().isUnauthorized());
+        mvc.perform(bearer(admin, get("/api/library/items"))).andExpect(status().isForbidden());
+
+        // exactly one way to name the book
+        add(reader, Map.of("isbn", scanned, "bookId", storeId), 400);
+        add(reader, Map.of(), 400);
+
+        mvc.perform(as(reader, delete("/api/library/items/" + scannedId))).andExpect(status().isNoContent());
+        mvc.perform(as(reader, get("/api/library/items"))).andExpect(jsonPath("$.length()").value(2));
+        // purchased e-books are a separate list and still answer
+        mvc.perform(as(reader, get("/api/library"))).andExpect(status().isOk()).andExpect(jsonPath("$").isArray());
+    }
+
+    // ------------------------------------------------------------------
+
+    private record Reader(String token) {
+    }
+
+    private Reader reader() throws Exception {
+        int n = SERIAL.incrementAndGet();
+        String email = "reader" + n + "@discover.test";
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("fullName", "Shelf Reader", "email", email,
+                        "phone", "98763" + String.format("%05d", n), "password", "Str0ng@Pass"))))
+                .andExpect(status().isCreated());
+        return new Reader(login(email, "Str0ng@Pass"));
+    }
+
+    private JsonNode add(Reader r, Map<String, ?> body, int expected) throws Exception {
+        return json.readTree(mvc.perform(as(r, post("/api/library/items")).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(body)))
+                .andExpect(status().is(expected)).andReturn().getResponse().getContentAsString());
+    }
+
+    private MockHttpServletRequestBuilder patchItem(Reader r, long id, Map<String, ?> body) throws Exception {
+        return as(r, patch("/api/library/items/" + id)).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(body));
+    }
+
+    private static ExternalBook book(String ref, String title, String isbn13) {
+        return new ExternalBook("OPEN_LIBRARY", ref, title, null, List.of("Imogen Vale"), "Harbour Press", "2019", 2019,
+                320, "eng", isbn13, Isbns.toIsbn10(isbn13).orElse(null),
+                "https://covers.openlibrary.org/b/id/1-M.jpg", null, "https://openlibrary.org/works/" + ref);
+    }
+
+    /** A valid ISBN-13 in a range no other test uses (979 would have no ISBN-10). */
+    private static String isbn13(int n) {
+        String base = String.format("9781%08d", n);
+        int sum = 0;
+        for (int i = 0; i < 12; i++) {
+            sum += (base.charAt(i) - '0') * (i % 2 == 0 ? 1 : 3);
+        }
+        return base + (10 - sum % 10) % 10;
+    }
+
+    private JsonNode storeBook(String title, String isbn) throws Exception {
+        Map<String, Object> v = new LinkedHashMap<>();
+        v.put("format", "PAPERBACK");
+        v.put("isbn", isbn);
+        v.put("mrp", "500");
+        v.put("sellingPrice", "400");
+        v.put("stock", 5);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("title", title);
+        body.put("authors", List.of("Imogen Vale"));
+        body.put("categoryIds", List.of(categories.findBySlug("fiction").orElseThrow().getId()));
+        body.put("variants", List.of(v));
+        return json.readTree(mvc.perform(bearer(admin, post("/api/admin/books"))
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+    }
+
+    private static long storeBookId(JsonNode created) {
+        return created.get("id").asLong();
+    }
+
+    private static MockHttpServletRequestBuilder as(Reader r, MockHttpServletRequestBuilder b) {
+        return bearer(r.token(), b);
+    }
+
+    private static MockHttpServletRequestBuilder bearer(String token, MockHttpServletRequestBuilder b) {
+        return b.header("Authorization", "Bearer " + token);
+    }
+
+    private String login(String identifier, String password) throws Exception {
+        String res = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("identifier", identifier, "password", password))))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return json.readTree(res).get("accessToken").asText();
+    }
+}

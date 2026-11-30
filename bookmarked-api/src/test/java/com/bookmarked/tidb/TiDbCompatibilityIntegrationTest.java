@@ -158,6 +158,19 @@ class TiDbCompatibilityIntegrationTest {
         mvc.perform(bearer(admin, get("/api/admin/customers")).param("q", "tidal")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].orders").value(1));
         mvc.perform(bearer(admin, get("/api/admin/audit"))).andExpect(status().isOk());
+
+        // My Library collection tables (V9): add the store book, track it, read the stats
+        long bookId = created.get("id").asLong();
+        String item = mvc.perform(bearer(customer, post("/api/library/items")).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("bookId", bookId, "ownership", "physical"))))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        long itemId = json.readTree(item).get("item").get("id").asLong();
+        mvc.perform(bearer(customer, org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .patch("/api/library/items/" + itemId)).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("progressPercent", 30))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("READING"));
+        mvc.perform(bearer(customer, get("/api/library/items/stats")))
+                .andExpect(jsonPath("$.reading").value(1)).andExpect(jsonPath("$.physical").value(1));
     }
 
     private static MockHttpServletRequestBuilder bearer(String token, MockHttpServletRequestBuilder b) {

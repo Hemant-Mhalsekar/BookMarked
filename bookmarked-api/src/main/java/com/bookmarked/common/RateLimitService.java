@@ -24,7 +24,9 @@ public class RateLimitService {
         REFRESH(30, Duration.ofMinutes(1)),
         PASSWORD_CHANGE(5, Duration.ofMinutes(15)),
         REVIEW(5, Duration.ofMinutes(1)),
-        PROFILE_CHANGE(5, Duration.ofMinutes(15));
+        PROFILE_CHANGE(5, Duration.ofMinutes(15)),
+        // discovery calls external metadata services; keep one client from draining their quota
+        DISCOVERY(40, Duration.ofMinutes(1));
 
         final int capacity;
         final Duration period;

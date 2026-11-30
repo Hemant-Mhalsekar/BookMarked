@@ -1,23 +1,52 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { BRAND } from '../../brand'
 import BookCover from '../../components/BookCover'
 import { Alert, FullPageSpinner, Spinner } from '../../components/ui'
 import { parseApiError } from '../../utils/errors'
 import { formatDateTime } from '../../utils/format'
 import { fileUrl, progressPercent, progressText, useDownloadLinkMutation, useLibraryQuery } from './libraryApi'
+import MyBooks from './MyBooks'
 
-/** /library — every e-book you own, most recently read first. */
+const TABS = [
+  { key: 'books', label: 'My books' },
+  { key: 'purchased', label: 'Purchased e-books' },
+]
+
+/** /library — "My books" (everything you track) and the e-books you bought here. */
 export default function LibraryPage() {
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tab') === 'purchased' ? 'purchased' : 'books'
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8">
+      <h1 className="font-serif text-4xl font-medium tracking-tight">{BRAND.library}</h1>
+      <p className="mt-1 text-[15px] text-muted">Every book you own, are reading or want to read, and the e-books you bought here.</p>
+      <div role="tablist" aria-label="Library sections" className="mt-6 flex gap-6 border-b border-line">
+        {TABS.map((t) => (
+          <button key={t.key} type="button" role="tab" id={`tab-${t.key}`} aria-selected={tab === t.key} aria-controls={`panel-${t.key}`}
+                  onClick={() => setParams(t.key === 'books' ? {} : { tab: t.key })}
+                  className={`-mb-px border-b-2 pb-3 text-sm font-medium ${tab === t.key ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'}`}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="mt-6">
+        {tab === 'books' ? <MyBooks /> : <PurchasedEbooks />}
+      </div>
+    </div>
+  )
+}
+
+function PurchasedEbooks() {
   const { data: books, isLoading, error } = useLibraryQuery()
   const [message, setMessage] = useState(null)
 
   if (isLoading) return <FullPageSpinner />
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-8 py-8">
-      <h1 className="text-3xl font-medium tracking-tight">{BRAND.library}</h1>
-      <p className="text-sm text-slate-500">Your e-books, ready to read in the browser or download.</p>
+    <div>
+      <p className="text-sm text-muted">Your e-books, ready to read in the browser or download.</p>
       <div className="mt-4 space-y-3">
         {error && <Alert type="error">{parseApiError(error).message}</Alert>}
         {message && <Alert type={message.type}>{message.text}</Alert>}
