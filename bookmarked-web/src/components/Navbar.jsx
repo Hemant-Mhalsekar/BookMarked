@@ -10,7 +10,7 @@ import { Wordmark } from './Logo'
 import SearchBox from './SearchBox'
 
 const navLink = ({ isActive }) =>
-  `whitespace-nowrap border-b-2 py-1 text-sm font-medium transition-colors ${isActive
+  `whitespace-nowrap rounded-sm border-b-2 py-1 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-coral focus-visible:ring-offset-2 focus-visible:ring-offset-paper-card ${isActive
     ? 'border-coral text-coral-deep'
     : 'border-transparent text-ink/80 hover:text-coral'}`
 
@@ -76,7 +76,9 @@ export default function Navbar() {
           <Wordmark />
         </Link>
 
-        <SearchBox className="hidden max-w-md flex-1 md:block" />
+        <div className="hidden min-w-0 flex-1 justify-center md:flex">
+          <SearchBox className="w-full max-w-md" />
+        </div>
         <span className="flex-1 md:hidden" />
 
         <div className="hidden items-center gap-6 lg:flex">

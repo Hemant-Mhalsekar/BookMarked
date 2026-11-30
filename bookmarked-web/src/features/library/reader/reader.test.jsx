@@ -31,6 +31,11 @@ describe('page helpers', () => {
     expect(pageGeometry({ aspectRatio: 0.75, singlePage: true }).height).toBe(880)
     expect(pageGeometry({ aspectRatio: 5, singlePage: false }).height).toBe(Math.round(520 / 1.45))
     expect(pageGeometry({ aspectRatio: NaN, singlePage: false }).width).toBe(520)
+    // StPageFlip drops to one page below 2 × minWidth: laptops keep the spread, phones and
+    // "Single page" (even enlarged, at most 1000px) get one page
+    expect(pageGeometry({ aspectRatio: 0.65, singlePage: false }).minWidth * 2).toBeLessThan(480)
+    expect(pageGeometry({ aspectRatio: 0.65, singlePage: false, narrow: true }).minWidth * 2).toBeGreaterThan(520)
+    expect(pageGeometry({ aspectRatio: 0.65, singlePage: true }).minWidth * 2).toBeGreaterThan(1000)
   })
   it('reads saved preferences safely', () => {
     localStorage.setItem('bm.readerPrefs', JSON.stringify({ surface: 'night', texture: 'bogus', textureStrength: 900 }))

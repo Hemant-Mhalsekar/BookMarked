@@ -104,7 +104,25 @@ public class LibraryService {
                 insert into reading_progress (user_id, variant_id, last_page, total_pages, updated_at) values (?, ?, ?, ?, ?)
                 on duplicate key update last_page = values(last_page), total_pages = values(total_pages), updated_at = values(updated_at)
                 """, caller.id(), variantId, page, total, now);
+        moveShelfBookmark(caller.id(), variantId, page, total, now);
         return new Progress(page, total, now.toInstant());
+    }
+
+    /**
+     * Reading in the e-book reader moves the book's progress on My Library's shelves too
+     * (and puts an unread book on "Currently reading"). It stops at 99%: marking a book
+     * finished is the reader's call. Finished or skipped books are left alone.
+     */
+    private void moveShelfBookmark(long userId, long variantId, int page, int total, Timestamp now) {
+        int percent = Math.min(99, Math.max(0, Math.round(page * 100f / total)));
+        jdbc.update("""
+                update library_items li
+                join works w on w.id = li.work_id
+                join book_variants v on v.book_id = w.book_id
+                set li.status = 'READING', li.progress_percent = ?, li.current_page = ?,
+                    li.started_at = coalesce(li.started_at, ?), li.updated_at = ?
+                where li.user_id = ? and v.id = ? and li.status in ('UNREAD', 'WANT_TO_READ', 'READING')
+                """, percent, page, now, now, userId, variantId);
     }
 
     /** A 5-minute link the reader opens directly; reusable until it expires. */
