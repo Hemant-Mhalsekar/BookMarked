@@ -5,6 +5,7 @@ import com.bookmarked.catalog.BookFormat;
 import com.bookmarked.catalog.BookVariantRepository;
 import com.bookmarked.catalog.InventoryMovement;
 import com.bookmarked.catalog.InventoryMovementRepository;
+import com.bookmarked.collection.PurchaseShelf;
 import com.bookmarked.common.ApiException;
 import com.bookmarked.config.AppProperties;
 import com.bookmarked.mail.MailService;
@@ -42,12 +43,13 @@ public class OrderOperations {
     private final MailService mail;
     private final NotificationService notifications;
     private final JdbcTemplate jdbc;
+    private final PurchaseShelf shelf;
     private final Clock clock;
     private final int lowStockThreshold;
 
     public OrderOperations(BookVariantRepository variants, InventoryMovementRepository movements, CartRepository carts,
                            UserRepository users, MailService mail, NotificationService notifications,
-                           JdbcTemplate jdbc, Clock clock, AppProperties props) {
+                           JdbcTemplate jdbc, PurchaseShelf shelf, Clock clock, AppProperties props) {
         this.variants = variants;
         this.movements = movements;
         this.carts = carts;
@@ -55,6 +57,7 @@ public class OrderOperations {
         this.mail = mail;
         this.notifications = notifications;
         this.jdbc = jdbc;
+        this.shelf = shelf;
         this.clock = clock;
         this.lowStockThreshold = props.business().lowStockThreshold();
     }
@@ -173,6 +176,7 @@ public class OrderOperations {
             }
         }
         removeFromStack(order);
+        shelveBooks(order);
         sendConfirmation(order, hasEbooks, hasPhysical);
         String link = "/orders/" + order.getOrderNumber();
         notifications.notify(order.getUserId(), Type.ORDER_PLACED, "Order " + order.getOrderNumber() + " confirmed",
@@ -185,6 +189,22 @@ public class OrderOperations {
                     "/admin/orders/" + order.getOrderNumber());
         }
         refreshOrderStatus(order);   // an e-book-only order is complete straight away
+    }
+
+    /** Every bought book goes on the buyer's shelves (My Library), flagged as new. */
+    private void shelveBooks(PurchaseOrder order) {
+        List<PurchaseShelf.Bought> bought = order.getItems().stream()
+                .map(i -> new PurchaseShelf.Bought(i.getVariant().getBook(), i.getFormat()))
+                .toList();
+        List<String> added = shelf.shelve(order.getUserId(), bought, true);
+        if (added.isEmpty()) {
+            return;
+        }
+        String title = added.size() == 1 ? "New book added to My Library" : added.size() + " new books added to My Library";
+        String names = String.join(", ", added);
+        notifications.notify(order.getUserId(), Type.LIBRARY_ADDED, title,
+                (names.length() > 180 ? names.substring(0, 177) + "…" : names) + ". They're waiting on your shelves.",
+                "/library");
     }
 
     public void cancelItems(PurchaseOrder order, String note) {

@@ -349,6 +349,61 @@ class CheckoutIntegrationTest {
     // ------------------------------------------------------------------
 
     @Test
+    void bought_books_land_on_the_shelves_and_shape_suggestions() throws Exception {
+        Customer c = newCustomer(true);
+        Book bought = createBook("Shelf Bought", "300", "250", 5, true, "Shelf Writer");
+        Book sequel = createBook("Shelf Sequel", "320", "260", 5, false, "Shelf Writer");
+        long address = addAddress(c);
+
+        // a paperback on cash on delivery, then the e-book paid online: one item, paper & digital
+        buyNow(c, bought.paperback(), 1, "COD", address, 201);
+        JsonNode online = buyNow(c, bought.ebook(), 1, "ONLINE", null, 201);
+        verifyPayment(c, online.get("razorpayOrderId").asText(), "pay_SHELF1", 200);
+
+        JsonNode items = json.readTree(mvc.perform(as(c, get("/api/library/items"))).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+        assertThat(items).hasSize(1);
+        JsonNode item = items.get(0);
+        assertThat(item.get("work").get("title").asText()).isEqualTo("Shelf Bought");
+        assertThat(item.get("work").get("storeSlug").asText()).isNotBlank();
+        assertThat(item.get("ownership").asText()).isEqualTo("BOTH");
+        assertThat(item.get("addedVia").asText()).isEqualTo("PURCHASE");
+        assertThat(item.get("status").asText()).isEqualTo("UNREAD");
+        assertThat(item.get("newlyAdded").asBoolean()).isTrue();
+        assertThat(jdbc.queryForObject("select count(*) from notifications where user_id = ? and type = 'LIBRARY_ADDED' and link = '/library'",
+                Integer.class, c.id())).isEqualTo(2);
+
+        mvc.perform(as(c, post("/api/library/items/seen"))).andExpect(status().isNoContent());
+        assertThat(json.readTree(mvc.perform(as(c, get("/api/library/items"))).andReturn().getResponse().getContentAsString())
+                .get(0).get("newlyAdded").asBoolean()).isFalse();
+
+        // suggestions: the same author first, never the book already bought
+        JsonNode forYou = json.readTree(mvc.perform(as(c, get("/api/discover/for-you"))).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+        assertThat(forYou.get("personal").asBoolean()).isTrue();
+        assertThat(forYou.get("picks").get(0).get("book").get("id").asLong()).isEqualTo(sequel.id());
+        assertThat(forYou.get("picks").get(0).get("reason").asText()).isEqualTo("More by Shelf Writer");
+        forYou.get("picks").forEach(p -> assertThat(p.get("book").get("id").asLong()).isNotEqualTo(bought.id()));
+        forYou.get("picks").forEach(p -> assertThat(p.get("reason").asText()).isNotBlank());
+
+        // guests get readers' favourites
+        JsonNode guest = json.readTree(mvc.perform(get("/api/discover/for-you")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+        assertThat(guest.get("personal").asBoolean()).isFalse();
+
+        // orders from before this feature are copied onto the shelves once, not marked new
+        jdbc.update("delete from library_items where user_id = ?", c.id());
+        jdbc.update("delete from library_purchase_sync where user_id = ?", c.id());
+        JsonNode synced = json.readTree(mvc.perform(as(c, get("/api/library/items"))).andReturn().getResponse().getContentAsString());
+        assertThat(synced).hasSize(1);
+        assertThat(synced.get(0).get("ownership").asText()).isEqualTo("BOTH");
+        assertThat(synced.get(0).get("newlyAdded").asBoolean()).isFalse();
+        // and taking it off the shelves sticks
+        mvc.perform(as(c, delete("/api/library/items/" + synced.get(0).get("id").asLong()))).andExpect(status().isNoContent());
+        assertThat(json.readTree(mvc.perform(as(c, get("/api/library/items"))).andReturn().getResponse().getContentAsString())).isEmpty();
+    }
+
+    @Test
     void checkout_guards() throws Exception {
         Customer c = newCustomer(false);
         Book book = createBook("Checkout Guards", "300", "250", 5, true);
@@ -430,6 +485,11 @@ class CheckoutIntegrationTest {
     }
 
     private Book createBook(String title, String mrp, String price, int stock, boolean withEbook) throws Exception {
+        return createBook(title, mrp, price, stock, withEbook, "Checkout Author");
+    }
+
+    private Book createBook(String title, String mrp, String price, int stock, boolean withEbook, String author)
+            throws Exception {
         List<Map<String, Object>> variants = new ArrayList<>();
         variants.add(variant("PAPERBACK", mrp, price, stock));
         if (withEbook) {
@@ -437,7 +497,7 @@ class CheckoutIntegrationTest {
         }
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("title", title);
-        body.put("authors", List.of("Checkout Author"));
+        body.put("authors", List.of(author));
         body.put("categoryIds", List.of(categories.findBySlug("fiction").orElseThrow().getId()));
         body.put("variants", variants);
         JsonNode created = json.readTree(mvc.perform(post("/api/admin/books").header("Authorization", "Bearer " + admin)

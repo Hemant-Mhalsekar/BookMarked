@@ -34,7 +34,7 @@ export default function HomePage() {
         <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-8">
           <p className="hand">where were we?</p>
           <h2 className="section-title">Pick up where you left off</h2>
-          <Shelf className="mt-6" label="Recently viewed">
+          <Shelf align="start" className="mt-6" label="Recently viewed">
             {recent.slice(0, 8).map((b) => (
               <div key={b.id} role="listitem" className="w-36 shrink-0 snap-start sm:w-40"><BookCard book={b} /></div>
             ))}

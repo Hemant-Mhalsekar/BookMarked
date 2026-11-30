@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import BookCard from '../../components/BookCard'
+import Shelf from '../../components/Shelf'
 import BookCover from '../../components/BookCover'
 import { Alert, Spinner } from '../../components/ui'
 import { looksLikeIsbn } from '../../utils/isbn'
 import { parseApiError } from '../../utils/errors'
-import { useCategoriesQuery, useHomeQuery } from '../catalog/catalogApi'
+import { useCategoriesQuery } from '../catalog/catalogApi'
 import AddToLibrary from './AddToLibrary'
 import ExternalBookCard from './ExternalBookCard'
-import { SEARCH_FIELDS, useDiscoverSearchQuery } from './discoverApi'
+import { SEARCH_FIELDS, useDiscoverSearchQuery, useForYouQuery } from './discoverApi'
 import { readRecentDiscoveries } from './recentDiscoveries'
 
 /** /discover — find any book: the shop first, then open catalogues (Open Library, Google Books). */
@@ -128,13 +129,12 @@ function GoogleAttribution() {
 
 function Explore() {
   const { data: categories } = useCategoriesQuery()
-  const { data: home } = useHomeQuery()
   const [recent] = useState(readRecentDiscoveries)
   const navigate = useNavigate()
-  const picks = home?.topRated?.slice(0, 5) ?? []
 
   return (
     <div className="mt-12 space-y-14">
+      <ForYou />
       {recent.length > 0 && (
         <section aria-labelledby="recent">
           <h2 id="recent" className="section-title">Recently discovered</h2>
@@ -168,14 +168,30 @@ function Explore() {
         </section>
       )}
 
-      {picks.length > 0 && (
-        <section aria-labelledby="picks">
-          <h2 id="picks" className="section-title">Readers love these</h2>
-          <ul className="mt-5 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
-            {picks.map((b) => <li key={b.id}><BookCard book={b} /></li>)}
-          </ul>
-        </section>
-      )}
     </div>
+  )
+}
+
+/** "Picked for you": books like the ones you bought (or readers' favourites until you've bought something). */
+function ForYou() {
+  const { data, isLoading } = useForYouQuery()
+  if (isLoading) return <div className="h-72 animate-pulse rounded-xl bg-paper-low" aria-hidden="true" />
+  if (!data?.picks?.length) return null
+  return (
+    <section aria-labelledby="for-you" className="rounded-2xl border border-line bg-paper-card px-5 pb-8 pt-7 sm:px-8">
+      <p className="hand">{data.personal ? 'because of what you bought' : 'a good place to start'}</p>
+      <h2 id="for-you" className="section-title">{data.personal ? 'Picked for you' : 'Readers love these'}</h2>
+      {!data.personal && (
+        <p className="mt-2 text-sm text-muted">Buy a book or rate one on your shelves, and we&rsquo;ll pick books for you here.</p>
+      )}
+      <Shelf align="start" className="mt-6" label={data.personal ? 'Picked for you' : 'Readers love these'}>
+        {data.picks.map(({ book, reason }, i) => (
+          <div key={book.id} role="listitem" className="w-36 shrink-0 snap-start animate-rise sm:w-40" style={{ animationDelay: `${i * 50}ms` }}>
+            <BookCard book={book} />
+            {data.personal && <p className="mt-1.5 font-hand text-lg leading-tight text-wood">{reason.charAt(0).toLowerCase() + reason.slice(1)}</p>}
+          </div>
+        ))}
+      </Shelf>
+    </section>
   )
 }

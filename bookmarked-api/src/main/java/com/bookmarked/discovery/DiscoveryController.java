@@ -18,10 +18,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class DiscoveryController {
 
     private final DiscoveryService discovery;
+    private final RecommendationService recommendations;
     private final RateLimitService rateLimit;
 
-    public DiscoveryController(DiscoveryService discovery, RateLimitService rateLimit) {
+    public DiscoveryController(DiscoveryService discovery, RecommendationService recommendations, RateLimitService rateLimit) {
         this.discovery = discovery;
+        this.recommendations = recommendations;
         this.rateLimit = rateLimit;
     }
 
@@ -39,6 +41,12 @@ public class DiscoveryController {
                                             HttpServletRequest http) {
         rateLimit.check(RateLimitService.Rule.DISCOVERY, key(caller, http));
         return discovery.lookupIsbn(caller, isbn);
+    }
+
+    @Operation(summary = "Books picked for you from what you bought and loved (readers' favourites for guests)")
+    @GetMapping("/api/discover/for-you")
+    public RecommendationService.ForYou forYou(@AuthenticationPrincipal AuthUser caller) {
+        return recommendations.forYou(caller);
     }
 
     private static String key(AuthUser caller, HttpServletRequest http) {

@@ -27,8 +27,10 @@ import java.util.List;
 public class CollectionController {
 
     private final CollectionService collection;
+    private final PurchaseShelf shelf;
 
-    public CollectionController(CollectionService collection) {
+    public CollectionController(CollectionService collection, PurchaseShelf shelf) {
+        this.shelf = shelf;
         this.collection = collection;
     }
 
@@ -39,12 +41,14 @@ public class CollectionController {
                                              @RequestParam(required = false) String ownership,
                                              @RequestParam(required = false) String q,
                                              @RequestParam(required = false) String sort) {
+        syncPurchases(caller);
         return collection.list(caller, status, ownership, q, sort);
     }
 
     @Operation(summary = "Counts by reading status and by physical / digital copy")
     @GetMapping("/stats")
     public CollectionService.Stats stats(@AuthenticationPrincipal AuthUser caller) {
+        syncPurchases(caller);
         return collection.stats(caller);
     }
 
@@ -57,6 +61,13 @@ public class CollectionController {
     }
 
     @Operation(summary = "One of my books")
+    @Operation(summary = "Clear the \"new book added\" marks on your shelves")
+    @PostMapping("/seen")
+    public ResponseEntity<Void> seen(@AuthenticationPrincipal AuthUser caller) {
+        collection.markSeen(caller);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/{id}")
     public CollectionService.Item get(@AuthenticationPrincipal AuthUser caller, @PathVariable long id) {
         return collection.get(caller, id);
@@ -74,5 +85,12 @@ public class CollectionController {
     public ResponseEntity<Void> remove(@AuthenticationPrincipal AuthUser caller, @PathVariable long id) {
         collection.remove(caller, id);
         return ResponseEntity.noContent().build();
+    }
+
+    /** Books bought before purchases were shelved automatically are put on the shelves once. */
+    private void syncPurchases(AuthUser caller) {
+        if (caller != null && !caller.isStaff()) {
+            shelf.syncPastPurchases(caller.id());
+        }
     }
 }

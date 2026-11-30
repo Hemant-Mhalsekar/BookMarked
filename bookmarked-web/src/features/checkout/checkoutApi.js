@@ -33,11 +33,11 @@ export const checkoutApi = api.injectEndpoints({
         headers: { 'Idempotency-Key': idempotencyKey },
       }),
       // COD confirms immediately and clears the Stack
-      invalidatesTags: (result) => (result?.status === 'CONFIRMED' ? ['Stack', 'Order'] : ['Order']),
+      invalidatesTags: (result) => (result?.status === 'CONFIRMED' ? ['Stack', 'Order', 'Library', 'LibraryItem', 'Discover', 'Notification'] : ['Order']),
     }),
     verifyPayment: build.mutation({
       query: (body) => ({ url: '/checkout/verify', method: 'POST', body }),
-      invalidatesTags: ['Stack', 'Order', 'Library'],
+      invalidatesTags: ['Stack', 'Order', 'Library', 'LibraryItem', 'Discover', 'Notification'],
     }),
     retryPayment: build.mutation({
       query: (orderNumber) => ({ url: `/checkout/${encodeURIComponent(orderNumber)}/retry`, method: 'POST' }),

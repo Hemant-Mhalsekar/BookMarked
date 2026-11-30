@@ -89,6 +89,18 @@ describe('DiscoverPage', () => {
     expect(screen.getByRole('link', { name: /In your library/ })).toBeInTheDocument()
   })
 
+  it('picks books for you from what you bought', async () => {
+    stubApi({
+      'GET /discover/for-you': [200, { personal: true, picks: [
+        { reason: 'More by Ursula Le Guin', book: { id: 9, slug: 'the-lathe-of-heaven', title: 'The Lathe of Heaven', authors: ['Ursula Le Guin'], fromPrice: 350, mrp: 350, discountPercent: 0, avgRating: 0, ratingCount: 0, formats: [], badges: [] } },
+      ] }],
+    })
+    renderAt('/discover', <DiscoverPage />)
+    expect(await screen.findByRole('heading', { name: 'Picked for you' })).toBeInTheDocument()
+    expect(screen.getByText('more by Ursula Le Guin')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /The Lathe of Heaven/ })).toHaveAttribute('href', '/book/the-lathe-of-heaven')
+  })
+
   it('says when an outside catalogue is down', async () => {
     stubApi({ 'GET /discover/search': [200, { query: 'x', field: 'any', store: [], external: [], unavailable: ['Open Library'] }] })
     renderAt('/discover?q=xyzzy', <DiscoverPage />)
@@ -178,6 +190,17 @@ describe('MyBooks', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: 'Finished' }))
     await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ status: 'COMPLETED' }))
     expect(await within(sheet).findByText('finished!')).toBeInTheDocument()
+  })
+
+  it('says when your orders added new books, until you say "Got it"', async () => {
+    const fresh = [{ ...items[1], newlyAdded: true, addedVia: 'PURCHASE' }, items[0], items[2]]
+    const calls = stubApi({ 'GET /library/items': [200, fresh], 'POST /library/items/seen': [204, {}] })
+    renderAt('/library', <MyBooks />)
+    expect(await screen.findByText('New book added to your shelves')).toBeInTheDocument()
+    expect(screen.getAllByText('Silas Marner').length).toBeGreaterThan(0)
+    expect(screen.getByText('new')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Got it' }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/library/items/seen')).toBe(true))
   })
 
   it('filters by copy and switches to covers', async () => {

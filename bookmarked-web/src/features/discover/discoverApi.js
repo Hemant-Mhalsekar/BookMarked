@@ -7,6 +7,10 @@ export const discoverApi = api.injectEndpoints({
       providesTags: ['Discover'],
       keepUnusedDataFor: 300,
     }),
+    forYou: build.query({
+      query: () => '/discover/for-you',
+      providesTags: ['Discover'],
+    }),
     isbnLookup: build.query({
       query: (isbn) => `/discover/isbn/${encodeURIComponent(isbn)}`,
       providesTags: ['Discover'],
@@ -15,7 +19,7 @@ export const discoverApi = api.injectEndpoints({
   }),
 })
 
-export const { useDiscoverSearchQuery, useIsbnLookupQuery, useLazyIsbnLookupQuery } = discoverApi
+export const { useDiscoverSearchQuery, useForYouQuery, useIsbnLookupQuery, useLazyIsbnLookupQuery } = discoverApi
 
 export const SEARCH_FIELDS = [
   { value: 'any', label: 'Everything' },

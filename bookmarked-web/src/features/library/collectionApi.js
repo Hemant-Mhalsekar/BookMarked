@@ -22,6 +22,10 @@ export const collectionApi = api.injectEndpoints({
       query: ({ id, ...body }) => ({ url: `/library/items/${id}`, method: 'PATCH', body }),
       invalidatesTags: ['LibraryItem'],
     }),
+    markLibrarySeen: build.mutation({
+      query: () => ({ url: '/library/items/seen', method: 'POST' }),
+      invalidatesTags: ['LibraryItem'],
+    }),
     removeLibraryItem: build.mutation({
       query: (id) => ({ url: `/library/items/${id}`, method: 'DELETE' }),
       invalidatesTags: ['LibraryItem', 'Discover'],
@@ -35,6 +39,7 @@ export const {
   useAddLibraryItemMutation,
   useUpdateLibraryItemMutation,
   useRemoveLibraryItemMutation,
+  useMarkLibrarySeenMutation,
 } = collectionApi
 
 export const STATUS_LABELS = {
