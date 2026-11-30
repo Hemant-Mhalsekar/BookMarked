@@ -27,9 +27,9 @@ import java.util.List;
 public class LibraryController {
 
     private final LibraryService library;
-    private final BookmarkService bookmarks;
+    private final EbookBookmarkService bookmarks;
 
-    public LibraryController(LibraryService library, BookmarkService bookmarks) {
+    public LibraryController(LibraryService library, EbookBookmarkService bookmarks) {
         this.library = library;
         this.bookmarks = bookmarks;
     }
@@ -74,14 +74,14 @@ public class LibraryController {
 
     @Operation(summary = "Bookmarks in one of my e-books, by page")
     @GetMapping("/{variantId}/bookmarks")
-    public List<BookmarkService.Bookmark> bookmarks(@AuthenticationPrincipal AuthUser caller, @PathVariable long variantId) {
+    public List<EbookBookmarkService.Bookmark> bookmarks(@AuthenticationPrincipal AuthUser caller, @PathVariable long variantId) {
         return bookmarks.list(caller, variantId);
     }
 
     @Operation(summary = "Bookmark a page (adding the same page again keeps one bookmark)")
     @PostMapping("/{variantId}/bookmarks")
-    public BookmarkService.Bookmark addBookmark(@AuthenticationPrincipal AuthUser caller, @PathVariable long variantId,
-                                                @Valid @RequestBody BookmarkService.BookmarkRequest req) {
+    public EbookBookmarkService.Bookmark addBookmark(@AuthenticationPrincipal AuthUser caller, @PathVariable long variantId,
+                                                @Valid @RequestBody EbookBookmarkService.BookmarkRequest req) {
         return bookmarks.add(caller, variantId, req);
     }
 

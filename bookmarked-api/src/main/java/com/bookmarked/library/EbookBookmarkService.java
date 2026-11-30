@@ -18,7 +18,7 @@ import java.util.List;
 
 /** Page bookmarks inside an owned e-book. Adding the same page twice keeps one bookmark. */
 @Service
-public class BookmarkService {
+public class EbookBookmarkService {
 
     public record Bookmark(Long id, int page, String label, java.time.Instant createdAt) {
     }
@@ -35,7 +35,7 @@ public class BookmarkService {
     private final LibraryService library;
     private final Clock clock;
 
-    public BookmarkService(JdbcTemplate jdbc, LibraryService library, Clock clock) {
+    public EbookBookmarkService(JdbcTemplate jdbc, LibraryService library, Clock clock) {
         this.jdbc = jdbc;
         this.library = library;
         this.clock = clock;
