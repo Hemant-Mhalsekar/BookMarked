@@ -69,13 +69,13 @@ export default function SearchBox({ className = '' }) {
         aria-autocomplete="list"
         aria-controls={listId}
         aria-expanded={visible}
-        className="w-full border border-line bg-white py-2 pl-9 pr-3 text-[13px] text-ink placeholder:text-slate-400 focus:border-ink focus:outline-none focus:ring-2 focus:ring-mustard/50"
+        className="w-full rounded-full border border-line bg-paper py-2.5 pl-10 pr-4 text-[14px] text-ink placeholder:text-muted/80 focus:border-forest focus:outline-none focus:ring-2 focus:ring-mustard/50"
       />
-      <svg className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+      <svg className="pointer-events-none absolute left-4 top-3 h-4 w-4 text-muted" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
         <path fillRule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 3.47 9.77l3.63 3.63a.75.75 0 1 0 1.06-1.06l-3.63-3.63A5.5 5.5 0 0 0 9 3.5ZM5 9a4 4 0 1 1 8 0 4 4 0 0 1-8 0Z" clipRule="evenodd" />
       </svg>
       {visible && (
-        <ul id={listId} role="listbox" className="absolute left-0 right-0 top-full z-40 mt-1 overflow-hidden border border-line bg-white py-1 text-sm shadow-lg">
+        <ul id={listId} role="listbox" className="absolute left-0 right-0 top-full z-40 mt-2 overflow-hidden rounded-xl border border-line bg-paper-card py-1 text-sm shadow-lg">
           {suggestions.map((s, i) => (
             <li key={s} role="option" aria-selected={i === highlight}>
               <button

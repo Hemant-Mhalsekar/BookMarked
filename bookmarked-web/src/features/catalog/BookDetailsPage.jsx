@@ -217,7 +217,7 @@ function BuyBox({ book }) {
               {busy && <Spinner className="h-4 w-4" />}
               {variant.format === 'EBOOK' && inStackQty > 0 ? `In ${BRAND.cart}` : `Add to ${BRAND.cart}`}
             </button>
-            <button type="button" className="btn border border-amber-400 bg-amber-400 text-slate-900 hover:bg-amber-300"
+            <button type="button" className="btn-accent"
                     disabled={soldOut || busy} onClick={buyNow}>
               Buy now
             </button>

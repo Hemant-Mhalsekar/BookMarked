@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSelector } from 'react-redux'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { selectUser } from '../features/auth/authSlice'
 import { useLogoutMutation } from '../features/auth/authApi'
 import { BRAND } from '../brand'
@@ -10,19 +10,49 @@ import { Wordmark } from './Logo'
 import SearchBox from './SearchBox'
 
 const navLink = ({ isActive }) =>
-  `px-2 py-1 text-[13px] font-medium transition-colors ${isActive
-    ? 'border-b border-ink text-ink'
-    : 'border-b border-transparent text-ink/70 hover:text-ink'}`
+  `whitespace-nowrap border-b-2 py-1 text-sm font-medium transition-colors ${isActive
+    ? 'border-coral text-coral-deep'
+    : 'border-transparent text-ink/80 hover:text-coral'}`
+
+const StackIcon = () => (
+  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+    <path d="M4 7h16M5 12h14M6 17h12" strokeLinecap="round" />
+  </svg>
+)
 
 export default function Navbar() {
   const user = useSelector(selectUser)
   const [logout, { isLoading }] = useLogoutMutation()
-  const [open, setOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const navigate = useNavigate()
+  const location = useLocation()
   const stack = useStack()
+  const accountRef = useRef(null)
+  const customer = !!user && user.accountType !== 'STAFF'
+  const staff = user?.accountType === 'STAFF'
+
+  // a new page closes both menus
+  useEffect(() => {
+    setMenuOpen(false)
+    setAccountOpen(false)
+  }, [location.pathname])
+
+  useEffect(() => {
+    if (!accountOpen) return undefined
+    const close = (e) => !accountRef.current?.contains(e.target) && setAccountOpen(false)
+    const esc = (e) => e.key === 'Escape' && setAccountOpen(false)
+    document.addEventListener('mousedown', close)
+    document.addEventListener('keydown', esc)
+    return () => {
+      document.removeEventListener('mousedown', close)
+      document.removeEventListener('keydown', esc)
+    }
+  }, [accountOpen])
 
   const handleLogout = async () => {
-    setOpen(false)
+    setAccountOpen(false)
+    setMenuOpen(false)
     try {
       await logout().unwrap()
     } catch {
@@ -31,152 +61,128 @@ export default function Navbar() {
     navigate('/login')
   }
 
-  const customer = !!user && user.accountType !== 'STAFF'
+  const sections = [
+    ['/books', 'Browse', true],
+    ['/discover', 'Discover', !staff],
+    ['/bookmarks', BRAND.wishlist, customer],
+    ['/library', BRAND.library, customer],
+    ['/admin', 'Admin', staff],
+  ].filter(([, , show]) => show)
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-paper/95 supports-[backdrop-filter]:bg-paper/90">
-      <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-8">
+    <header className="sticky top-0 z-30 border-b border-line bg-paper-card/95 supports-[backdrop-filter]:bg-paper-card/90 supports-[backdrop-filter]:backdrop-blur">
+      <nav aria-label="Main" className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:gap-5 sm:px-8 lg:h-[72px]">
         <Link to="/" className="shrink-0" aria-label="BookMarked home">
           <Wordmark />
         </Link>
 
         <SearchBox className="hidden max-w-md flex-1 md:block" />
+        <span className="flex-1 md:hidden" />
 
-        <div className="flex items-center gap-2 sm:gap-4">
-          <NavLink to="/books" className={(a) => `${navLink(a)} hidden sm:inline-block`}>
-            Browse
-          </NavLink>
-          <NavLink to="/discover" className={(a) => `${navLink(a)} hidden sm:inline-block`}>
-            Discover
-          </NavLink>
-          {customer && (
-            <>
-              <NavLink to="/bookmarks" className={(a) => `${navLink(a)} hidden sm:inline-block`}>
-                {BRAND.wishlist}
-              </NavLink>
-              <NavLink to="/library" className={(a) => `${navLink(a)} hidden lg:inline-block`}>
-                {BRAND.library}
-              </NavLink>
-            </>
-          )}
+        <div className="hidden items-center gap-6 lg:flex">
+          {sections.map(([to, label]) => <NavLink key={to} to={to} className={navLink}>{label}</NavLink>)}
+        </div>
+
+        <div className="flex items-center gap-1 sm:gap-3">
           {!stack.isStaff && (
-            <NavLink to="/stack" className={navLink} aria-label={`${BRAND.cart}, ${stack.count} items`}>
-              <span className="relative inline-flex items-center gap-1.5">
-                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <path d="M4 7h16M5 12h14M6 17h12" strokeLinecap="round" />
-                </svg>
-                <span className="hidden lg:inline">{BRAND.cart}</span>
-                {stack.count > 0 && (
-                  <span className="absolute -right-2.5 -top-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-mustard px-1 text-[10px] font-semibold text-mustard-ink lg:static lg:ml-0.5">
-                    {stack.count}
-                  </span>
-                )}
-              </span>
-            </NavLink>
-          )}
-          {user?.accountType === 'STAFF' && (
-            <NavLink to="/admin" className={navLink}>
-              Admin
+            <NavLink to="/stack" aria-label={`${BRAND.cart}, ${stack.count} items`}
+                     className={({ isActive }) => `relative flex h-11 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium transition-colors hover:text-coral ${isActive ? 'text-coral-deep' : 'text-ink/80'}`}>
+              <StackIcon />
+              <span className="hidden xl:inline">{BRAND.cart}</span>
+              {stack.count > 0 && (
+                <span className="absolute right-0 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-mustard px-1 text-[10px] font-semibold text-mustard-ink xl:static xl:h-5 xl:min-w-5">
+                  {stack.count}
+                </span>
+              )}
             </NavLink>
           )}
 
           {user && <NotificationBell />}
 
           {user ? (
-            <div className="relative ml-1">
-              <button
-                type="button"
-                onClick={() => setOpen((o) => !o)}
-                className="flex items-center gap-2 py-1 pl-1 pr-1 text-[13px] font-medium text-ink sm:pr-2 hover:text-ink/70"
-                aria-haspopup="menu"
-                aria-expanded={open}
-              >
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-xs font-semibold text-paper">
+            <div className="relative hidden lg:block" ref={accountRef}>
+              <button type="button" onClick={() => setAccountOpen((o) => !o)} aria-haspopup="menu" aria-expanded={accountOpen}
+                      className="flex h-11 items-center gap-2 rounded-full pl-1 pr-3 text-sm font-medium text-ink hover:bg-paper-low">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-forest text-xs font-semibold text-paper-card">
                   {user.fullName?.[0]?.toUpperCase() ?? '?'}
                 </span>
-                <span className="hidden sm:inline">{user.fullName.split(' ')[0]}</span>
+                {user.fullName.split(' ')[0]}
               </button>
-              {open && (
-                <div
-                  role="menu"
-                  className="absolute right-0 mt-2 w-56 overflow-hidden border border-line bg-white py-1 text-sm shadow-lg"
-                  onMouseLeave={() => setOpen(false)}
-                >
-                  <div className="border-b border-slate-100 px-4 py-2 text-xs text-slate-500">
+              {accountOpen && (
+                <div role="menu" className="absolute right-0 mt-2 w-60 overflow-hidden rounded-xl border border-line bg-paper-card py-1 text-sm shadow-lg">
+                  <div className="border-b border-line px-4 py-2.5 text-xs text-muted">
                     Signed in as
-                    <div className="truncate font-medium text-slate-800">{user.email}</div>
+                    <div className="truncate font-medium text-ink">{user.email}</div>
                   </div>
-                  <Link role="menuitem" to="/account" className="block px-4 py-2 hover:bg-slate-50" onClick={() => setOpen(false)}>
-                    My account
-                  </Link>
-                  {user.accountType !== 'STAFF' && (
-                    <>
-                      <Link role="menuitem" to="/books" className="block px-4 py-2 hover:bg-slate-50 sm:hidden" onClick={() => setOpen(false)}>
-                        Browse
-                      </Link>
-                      <Link role="menuitem" to="/bookmarks" className="block px-4 py-2 hover:bg-slate-50 sm:hidden" onClick={() => setOpen(false)}>
-                        {BRAND.wishlist}
-                      </Link>
-                      <Link role="menuitem" to="/library" className="block px-4 py-2 hover:bg-slate-50" onClick={() => setOpen(false)}>
-                        {BRAND.library}
-                      </Link>
-                      <Link role="menuitem" to="/orders" className="block px-4 py-2 hover:bg-slate-50" onClick={() => setOpen(false)}>
-                        My orders
-                      </Link>
-                      <Link role="menuitem" to="/account/addresses" className="block px-4 py-2 hover:bg-slate-50" onClick={() => setOpen(false)}>
-                        Saved addresses
-                      </Link>
-                    </>
-                  )}
-                  <Link role="menuitem" to="/notifications" className="block px-4 py-2 hover:bg-slate-50" onClick={() => setOpen(false)}>
-                    Notifications
-                  </Link>
-                  <Link
-                    role="menuitem"
-                    to="/account/security"
-                    className="block px-4 py-2 hover:bg-slate-50"
-                    onClick={() => setOpen(false)}
-                  >
-                    Security & sessions
-                  </Link>
-                  <button
-                    role="menuitem"
-                    type="button"
-                    onClick={handleLogout}
-                    disabled={isLoading}
-                    className="block w-full px-4 py-2 text-left text-red-700 hover:bg-red-50"
-                  >
+                  <AccountLinks customer={customer} itemClass="block px-4 py-2.5 hover:bg-paper-low" role="menuitem" />
+                  <button role="menuitem" type="button" onClick={handleLogout} disabled={isLoading}
+                          className="block w-full px-4 py-2.5 text-left text-coral-deep hover:bg-blush/60">
                     Log out
                   </button>
                 </div>
               )}
             </div>
           ) : (
-            <div className="flex items-center gap-1 sm:ml-2 sm:gap-2">
-              <Link to="/login" className="whitespace-nowrap px-1.5 py-2 text-[13px] font-medium text-ink/80 hover:text-ink sm:px-2">
-                Log in
-              </Link>
-              <Link to="/signup" className="btn-primary whitespace-nowrap px-3 py-2 text-[13px] sm:px-4">
-                Sign up
-              </Link>
+            <div className="hidden items-center gap-2 lg:flex">
+              <Link to="/login" className="px-2 py-2 text-sm font-medium text-ink/80 hover:text-coral">Log in</Link>
+              <Link to="/signup" className="btn-primary px-5 py-2">Sign up</Link>
             </div>
           )}
+
+          <button type="button" onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-controls="site-menu"
+                  aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+                  className="flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-ink lg:hidden">
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d={menuOpen ? 'M6 6l12 12M18 6L6 18' : 'M4 7h16M4 12h16M4 17h16'} />
+            </svg>
+          </button>
         </div>
       </nav>
-      {/* phones: the main sections as a scrollable strip under the bar */}
-      <nav aria-label="Sections" className="no-scrollbar flex gap-5 overflow-x-auto border-t border-line px-4 sm:hidden">
-        {[
-          ['/books', 'Browse', true],
-          ['/discover', 'Discover', true],
-          ['/bookmarks', BRAND.wishlist, customer],
-          ['/library', BRAND.library, customer],
-        ].filter(([, , show]) => show).map(([to, label]) => (
-          <NavLink key={to} to={to}
-                   className={({ isActive }) => `whitespace-nowrap border-b-2 py-2.5 text-[13px] font-medium ${isActive ? 'border-ink text-ink' : 'border-transparent text-muted'}`}>
-            {label}
-          </NavLink>
-        ))}
-      </nav>
+
+      {menuOpen && (
+        <div id="site-menu" className="animate-rise border-t border-line bg-paper-card lg:hidden">
+          <div className="mx-auto max-w-7xl px-4 pb-6 pt-4 sm:px-8">
+            <SearchBox className="md:hidden" />
+            <ul className="mt-2">
+              {sections.map(([to, label]) => (
+                <li key={to}>
+                  <NavLink to={to}
+                           className={({ isActive }) => `block border-b border-dashed border-line py-3.5 font-serif text-2xl ${isActive ? 'text-coral-deep' : 'text-ink'}`}>
+                    {label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+            {user ? (
+              <div className="mt-5">
+                <p className="hand">signed in as {user.fullName.split(' ')[0]}</p>
+                <div className="mt-2 grid grid-cols-2 gap-x-4 text-sm">
+                  <AccountLinks customer={customer} itemClass="block py-2.5 text-ink/80 hover:text-coral" />
+                </div>
+                <button type="button" onClick={handleLogout} disabled={isLoading} className="mt-3 py-2 text-sm font-medium text-coral-deep">
+                  Log out
+                </button>
+              </div>
+            ) : (
+              <div className="mt-6 flex gap-3">
+                <Link to="/login" className="btn-secondary flex-1">Log in</Link>
+                <Link to="/signup" className="btn-primary flex-1">Sign up</Link>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </header>
   )
+}
+
+function AccountLinks({ customer, itemClass, role }) {
+  const links = [
+    ['/account', 'My account', true],
+    ['/orders', 'My orders', customer],
+    ['/account/addresses', 'Saved addresses', customer],
+    ['/notifications', 'Notifications', true],
+    ['/account/security', 'Security & sessions', true],
+  ].filter(([, , show]) => show)
+  return links.map(([to, label]) => <Link key={to} role={role} to={to} className={itemClass}>{label}</Link>)
 }

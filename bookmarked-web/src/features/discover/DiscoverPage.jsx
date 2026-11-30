@@ -35,8 +35,8 @@ export default function DiscoverPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8 sm:py-12">
-      <p className="eyebrow">Discover</p>
-      <h1 className="mt-2 font-serif text-4xl font-medium tracking-tight sm:text-5xl">Find your next read.</h1>
+      <p className="hand -rotate-1">any book, anywhere</p>
+      <h1 className="mt-1 text-[42px] leading-tight sm:text-[56px]">Find your next read.</h1>
       <p className="mt-3 max-w-2xl text-[15px] text-muted">
         Search by title, author, ISBN or publisher. We check our shelves first, then open catalogues, so you can keep
         track of any book, even ones we don&rsquo;t sell.
@@ -45,19 +45,20 @@ export default function DiscoverPage() {
       <form onSubmit={submit} role="search" className="mt-6 flex flex-col gap-2 sm:flex-row">
         <label htmlFor="discover-field" className="sr-only">Search in</label>
         <select id="discover-field" value={fieldChoice} onChange={(e) => setFieldChoice(e.target.value)}
-                className="input sm:w-40">
+                className="input rounded-full sm:w-44">
           {SEARCH_FIELDS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
         </select>
         <label htmlFor="discover-q" className="sr-only">Search books</label>
         <input id="discover-q" type="search" value={text} onChange={(e) => setText(e.target.value)} maxLength={120}
-               placeholder="e.g. The Remains of the Day, Ursula Le Guin, 9780571258246" className="input flex-1" />
+               placeholder="e.g. The Remains of the Day, Ursula Le Guin, 9780571258246" className="input flex-1 rounded-full px-5" />
         <button type="submit" className="btn-primary" disabled={text.trim().length < 2}>Search</button>
       </form>
-      <div className="mt-3 flex flex-wrap gap-2 text-[13px]">
-        <Link to="/discover/scan" className="btn-secondary px-3 py-2">
-          <span aria-hidden="true">▥</span> Scan a barcode
+      <div className="mt-4 flex flex-wrap gap-2.5">
+        <Link to="/discover/scan" className="btn-accent">
+          <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M8 8v8M11 8v8M14 8v8M17 8v8" /></svg>
+          Scan a barcode
         </Link>
-        <Link to="/discover/scan?mode=isbn" className="btn-secondary px-3 py-2">Type an ISBN</Link>
+        <Link to="/discover/scan?mode=isbn" className="btn-secondary">Type an ISBN</Link>
       </div>
 
       {q ? <Results q={q} field={field} /> : <Explore />}
@@ -83,7 +84,7 @@ function Results({ q, field }) {
         </Alert>
       )}
       {nothing && (
-        <div className="border border-line bg-paper-low px-6 py-10 text-center">
+        <div className="rounded-xl border-2 border-dashed border-line bg-paper-card px-6 py-10 text-center">
           <p className="font-serif text-xl">No books matched &ldquo;{q}&rdquo;.</p>
           <p className="mt-2 text-sm text-muted">Check the spelling, search by author instead, or try the ISBN from the back cover.</p>
         </div>
@@ -111,7 +112,7 @@ function Results({ q, field }) {
               {data.externalSource === 'GOOGLE_BOOKS' ? <GoogleAttribution /> : <>Book data from <a className="underline underline-offset-4" href="https://openlibrary.org" target="_blank" rel="noopener noreferrer">Open Library</a></>}
             </p>
           </div>
-          <div className="mt-3 border-t border-line">
+          <div className="mt-3 rounded-xl border border-line bg-paper-card px-5">
             {data.external.map((r) => <ExternalBookCard key={`${r.book.source}:${r.book.ref}`} result={r} />)}
           </div>
         </section>
@@ -158,7 +159,7 @@ function Explore() {
             {categories.map((c) => (
               <li key={c.slug}>
                 <Link to={`/books?category=${encodeURIComponent(c.slug)}`}
-                      className="inline-block border border-line px-3 py-1.5 text-[13px] hover:border-ink hover:bg-paper-low">
+                      className="chip">
                   {c.name}
                 </Link>
               </li>

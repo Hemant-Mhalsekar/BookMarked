@@ -15,22 +15,22 @@ export function Stars({ rating = 0, count }) {
   )
 }
 
-/** A book in a grid: cover on a paper frame that lifts on hover, then title, author, rating and price. */
-export default function BookCard({ book, tone = 'paper' }) {
+/** A book in a grid: a cover that lifts and tilts on hover, then title, author, rating and price. */
+export default function BookCard({ book }) {
   const author = book.authors?.join(', ')
   const out = book.badges?.includes('OUT_OF_STOCK')
   return (
     <div className="group relative">
-      <div className="absolute right-3 top-3 z-10 transition sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+      <div className="absolute right-2 top-2 z-10 transition sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
         <BookmarkButton bookId={book.id} title={book.title} />
       </div>
       <Link to={`/book/${book.slug}`} className="flex flex-col gap-3 focus-visible:outline-none">
-        <div className={`relative p-4 sm:p-5 ${tone === 'white' ? 'border border-line bg-white' : 'bg-paper-low'} ${out ? 'opacity-60' : ''}`}>
-          <div className="transition duration-[250ms] ease-editorial group-hover:-translate-y-1 group-hover:shadow-cover">
+        <div className={`relative ${out ? 'opacity-60' : ''}`}>
+          <div className="rounded-[3px_6px_6px_3px] transition duration-300 ease-editorial group-hover:-translate-y-2 group-hover:-rotate-1 group-hover:shadow-lift group-focus-visible:ring-2 group-focus-visible:ring-coral">
             <BookCover title={book.title} author={author} src={book.coverImageUrl} />
           </div>
           {book.discountPercent > 0 && (
-            <span className="absolute left-0 top-3 bg-mustard px-2 py-0.5 text-[11px] font-semibold text-mustard-ink">
+            <span className="absolute -left-1.5 top-3 -rotate-3 rounded-full bg-mustard px-2.5 py-0.5 text-[11px] font-semibold text-mustard-ink shadow-md">
               {book.discountPercent}% off
             </span>
           )}
@@ -58,19 +58,19 @@ export default function BookCard({ book, tone = 'paper' }) {
 }
 
 const tones = {
-  brand: 'border border-ink/20 text-ink',
+  brand: 'border border-forest/30 text-forest',
   amber: 'bg-mustard-soft text-mustard-ink',
   slate: 'bg-paper-low text-muted',
 }
 
 export function Badge({ tone = 'slate', children }) {
-  return <span className={`px-1.5 py-0.5 text-[11px] font-medium ${tones[tone]}`}>{children}</span>
+  return <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${tones[tone]}`}>{children}</span>
 }
 
 export function BookCardSkeleton() {
   return (
     <div className="flex animate-pulse flex-col gap-3" aria-hidden="true">
-      <div className="bg-paper-low p-5"><div className="aspect-[2/3] w-full bg-line" /></div>
+      <div className="aspect-[2/3] w-full rounded-[3px_6px_6px_3px] bg-line" />
       <div className="h-4 w-4/5 bg-line" />
       <div className="h-3 w-1/2 bg-line" />
       <div className="h-4 w-1/3 bg-line" />
