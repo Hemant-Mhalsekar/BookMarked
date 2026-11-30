@@ -370,8 +370,9 @@ class CheckoutIntegrationTest {
         assertThat(item.get("addedVia").asText()).isEqualTo("PURCHASE");
         assertThat(item.get("status").asText()).isEqualTo("UNREAD");
         assertThat(item.get("newlyAdded").asBoolean()).isTrue();
-        assertThat(jdbc.queryForObject("select count(*) from notifications where user_id = ? and type = 'LIBRARY_ADDED' and link = '/library'",
-                Integer.class, c.id())).isEqualTo(2);
+        // one notification per order: the paperback's mentions the shelves
+        assertThat(jdbc.queryForList("select message from notifications where user_id = ? and type = 'ORDER_PLACED'",
+                String.class, c.id())).hasSize(2).anyMatch(m -> m.contains("already on your shelves in My Library"));
 
         mvc.perform(as(c, post("/api/library/items/seen"))).andExpect(status().isNoContent());
         assertThat(json.readTree(mvc.perform(as(c, get("/api/library/items"))).andReturn().getResponse().getContentAsString())

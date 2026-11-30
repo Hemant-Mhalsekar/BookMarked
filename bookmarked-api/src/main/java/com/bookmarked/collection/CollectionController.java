@@ -60,7 +60,6 @@ public class CollectionController {
         return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result);
     }
 
-    @Operation(summary = "One of my books")
     @Operation(summary = "Clear the \"new book added\" marks on your shelves")
     @PostMapping("/seen")
     public ResponseEntity<Void> seen(@AuthenticationPrincipal AuthUser caller) {
@@ -68,6 +67,7 @@ public class CollectionController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "One of my books")
     @GetMapping("/{id}")
     public CollectionService.Item get(@AuthenticationPrincipal AuthUser caller, @PathVariable long id) {
         return collection.get(caller, id);
