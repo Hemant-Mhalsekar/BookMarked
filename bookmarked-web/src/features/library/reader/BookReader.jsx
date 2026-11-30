@@ -22,6 +22,15 @@ function useNarrow() {
 const Icon = ({ d, className = 'h-[19px] w-[19px]', fill = 'none' }) => (
   <svg viewBox="0 0 24 24" className={className} fill={fill} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 )
+/** How wide the book may be; the height left between the two bars sets it when fitting. */
+function maxWidthFor({ narrow, singlePage, zoomed, fit }) {
+  if (narrow) return '520px'
+  if (zoomed) return singlePage ? 'min(1000px, 100%)' : 'min(1480px, 100%)'
+  return singlePage
+    ? `min(620px, calc((100dvh - 230px) * ${fit.toFixed(3)}))`
+    : `min(1080px, calc((100dvh - 230px) * ${(fit * 2).toFixed(3)}))`
+}
+
 const RIBBON = 'M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z'
 
 /**
@@ -87,7 +96,6 @@ export default function BookReader({ file, title, authors = [], coverUrl, initia
         : orientation === 'landscape' && !singlePage && page < total ? `Pages ${page}–${page + 1} of ${total}` : `Page ${page} of ${total}`
   const shown = scrub ?? page
   const pct = total > 1 ? Math.round(((page - 1) / (total - 1)) * 100) : 0
-  const zoom = prefs.zoomed ? 1.25 : 1
   const fit = Math.max(0.65, Math.min(1.45, aspect)) * 1.03
   const spine = !singlePage && !narrow && orientation === 'landscape' && !isFrontCover && !isBackCover
   const commitScrub = () => {
@@ -141,17 +149,14 @@ export default function BookReader({ file, title, authors = [], coverUrl, initia
       {banner}
 
       <main className="relative flex w-full flex-1 flex-col items-center justify-center px-3 pb-[calc(96px+env(safe-area-inset-bottom,0px))] pt-4 sm:px-6 sm:pt-6">
-        {/* the whole book fits the window: width follows the height left between the two bars */}
-        <section aria-label={`Reading ${title}`} className={`relative mx-auto w-full ${prefs.zoomed ? 'overflow-x-auto' : ''}`}
-                 style={{ maxWidth: narrow ? '520px' : singlePage
-                   ? `min(620px, calc((100dvh - 230px) * ${fit.toFixed(3)}))`
-                   : `min(1080px, calc((100dvh - 230px) * ${(fit * 2).toFixed(3)}))` }}>
-          <div className="relative mx-auto transition-transform duration-300 sm:rounded-2xl sm:border sm:border-[var(--r-line)] sm:bg-[var(--r-card)] sm:p-3 sm:shadow-lg"
-               style={{ transform: zoom !== 1 ? `scale(${zoom})` : undefined, transformOrigin: 'top center', marginBottom: prefs.zoomed ? 140 : undefined }}>
+        {/* Fit: the whole book fits the window. Enlarged: the book takes the width and you scroll down the page. */}
+        <section aria-label={`Reading ${title}`} className="relative mx-auto w-full transition-[max-width] duration-300"
+                 style={{ maxWidth: maxWidthFor({ narrow, singlePage, zoomed: prefs.zoomed, fit }) }}>
+          <div className="relative mx-auto sm:rounded-2xl sm:border sm:border-[var(--r-line)] sm:bg-[var(--r-card)] sm:p-3 sm:shadow-lg">
             <div className="relative overflow-hidden rounded-lg shadow-[0_14px_32px_-14px_rgba(0,0,0,.5)] sm:shadow-none"
                  data-page-texture={prefs.texture} style={{ '--page-texture-opacity': String(prefs.textureStrength / 100) }}>
               <FlipBook ref={bookRef} file={file} title={title} authors={authors} coverUrl={coverUrl} initialPage={initialPage}
-                        singlePage={singlePage} zoomed={prefs.zoomed} curl={prefs.curl} onFlip={onFlip} onShape={setAspect} />
+                        singlePage={singlePage} narrow={narrow} zoomed={prefs.zoomed} curl={prefs.curl} onFlip={onFlip} onShape={setAspect} />
               {spine && <div className="bm-spine-crease pointer-events-none absolute inset-y-0 left-1/2 z-10 hidden w-10 -translate-x-1/2 md:block" aria-hidden="true" />}
             </div>
           </div>
@@ -177,10 +182,10 @@ export default function BookReader({ file, title, authors = [], coverUrl, initia
         </div>
       </nav>
 
-      <ReaderSettings open={panel === 'settings'} onClose={() => setPanel(null)} surfaceClass={surfaceClass}
+      <ReaderSettings open={panel === 'settings'} onClose={() => setPanel(null)} surfaceClass={surfaceClass} container={rootRef.current}
                       prefs={prefs} update={update} isNarrow={narrow} />
       {bookmarks && (
-        <BookmarksPanel open={panel === 'bookmarks'} onClose={() => setPanel(null)} surfaceClass={surfaceClass}
+        <BookmarksPanel open={panel === 'bookmarks'} onClose={() => setPanel(null)} surfaceClass={surfaceClass} container={rootRef.current}
                         page={page} bookmarks={bookmarks.items} isMarked={Boolean(mark)} error={bookmarks.error}
                         onToggle={toggleMark} onRemove={bookmarks.remove} onJump={(p) => bookRef.current?.goTo(p)} />
       )}

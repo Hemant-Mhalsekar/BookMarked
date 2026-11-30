@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 
 /** A sheet from the bottom on phones, a floating panel on the right on larger screens. */
-export default function ReaderPanel({ open, title, onClose, surfaceClass, children }) {
+export default function ReaderPanel({ open, title, onClose, surfaceClass, container, children }) {
   const panelRef = useRef(null)
   const closeRef = useRef(onClose)
   closeRef.current = onClose
@@ -32,6 +32,7 @@ export default function ReaderPanel({ open, title, onClose, surfaceClass, childr
         <div className="flex-1 overflow-y-auto overscroll-contain px-5 pb-[calc(20px+env(safe-area-inset-bottom,0px))]">{children}</div>
       </section>
     </div>,
-    document.body,
+    // inside the reader itself, so the panel still shows in full screen
+    container ?? document.body,
   )
 }

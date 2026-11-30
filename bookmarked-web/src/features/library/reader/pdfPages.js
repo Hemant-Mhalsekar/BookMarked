@@ -20,14 +20,17 @@ export function pageWindow(page, total, buffer = 3) {
  * Sizes for StPageFlip: a single tall page, or each half of a two-page spread.
  * The PDF's own shape is respected within sensible limits.
  */
-export function pageGeometry({ aspectRatio, singlePage }) {
+export function pageGeometry({ aspectRatio, singlePage, narrow = false }) {
   const raw = Number.isFinite(aspectRatio) && aspectRatio > 0 ? aspectRatio : 0.75
   const aspect = Math.max(0.65, Math.min(1.45, raw))
   if (singlePage) {
     const width = 660
-    return { width, height: Math.round(width / aspect), minWidth: 480, maxWidth: 720, minHeight: 360, maxHeight: 1100 }
+    return { width, height: Math.round(width / aspect), minWidth: 600, maxWidth: 1100, minHeight: 300, maxHeight: 1700 }
   }
-  return { width: 520, height: Math.round(520 / aspect), minWidth: 270, maxWidth: 620, minHeight: 370, maxHeight: 820 }
+  // StPageFlip shows one page when the book is narrower than 2 × minWidth: phones get one page,
+  // while a low minimum keeps the two-page spread on short laptop screens
+  const minWidth = narrow ? 270 : 150
+  return { width: 520, height: Math.round(520 / aspect), minWidth, maxWidth: 900, minHeight: 210, maxHeight: 1300 }
 }
 
 /**

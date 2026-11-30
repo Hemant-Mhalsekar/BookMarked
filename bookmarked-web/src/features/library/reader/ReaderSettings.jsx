@@ -42,9 +42,9 @@ function Toggle({ label, hint, checked, onToggle }) {
 }
 
 /** Background, paper texture, layout and feel. Saved on this device. */
-export default function ReaderSettings({ open, onClose, surfaceClass, prefs, update, isNarrow }) {
+export default function ReaderSettings({ open, onClose, surfaceClass, container, prefs, update, isNarrow }) {
   return (
-    <ReaderPanel open={open} onClose={onClose} title="Reading settings" surfaceClass={surfaceClass}>
+    <ReaderPanel open={open} onClose={onClose} title="Reading settings" surfaceClass={surfaceClass} container={container}>
       <Section title="Background">
         <div role="radiogroup" aria-label="Reader background" className="grid grid-cols-5 gap-2">
           {SURFACES.map((s) => {
@@ -83,11 +83,15 @@ export default function ReaderSettings({ open, onClose, surfaceClass, prefs, upd
 
       <Section title="Layout">
         {isNarrow
-          ? <p className="text-xs text-[var(--r-ink3)]">Phones show one page at a time. Turn your phone or use a bigger screen for a two-page spread.</p>
-          : <Segmented label="Page layout" value={prefs.singlePage} onChange={(v) => update({ singlePage: v })}
-                       items={[{ id: false, label: 'Two-page spread' }, { id: true, label: 'Single page' }]} />}
-        <Segmented label="Page size" value={prefs.zoomed} onChange={(v) => update({ zoomed: v })}
-                   items={[{ id: false, label: 'Fit' }, { id: true, label: 'Enlarged' }]} />
+          ? <p className="text-xs text-[var(--r-ink3)]">Phones show one page at a time; pinch to zoom into a page. Turn your phone or use a bigger screen for a two-page spread.</p>
+          : (
+            <>
+              <Segmented label="Page layout" value={prefs.singlePage} onChange={(v) => update({ singlePage: v })}
+                         items={[{ id: false, label: 'Two-page spread' }, { id: true, label: 'Single page' }]} />
+              <Segmented label="Page size" value={prefs.zoomed} onChange={(v) => update({ zoomed: v })}
+                         items={[{ id: false, label: 'Fit to window' }, { id: true, label: 'Enlarged' }]} />
+            </>
+          )}
       </Section>
 
       <Section title="Feel">

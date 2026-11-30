@@ -222,6 +222,11 @@ public class CollectionService {
         if ((status.equals("READING") || status.equals("COMPLETED")) && started == null) {
             started = now;
         }
+        // taking a finished book back to "reading" or "want to read" starts it again, not at 100%
+        if (req.progressPercent() == null && !status.equals("COMPLETED") && progress != null && progress == 100) {
+            progress = 0;
+            page = null;
+        }
         if (status.equals("COMPLETED")) {
             finished = finished == null || !item.status().equals("COMPLETED") ? now : finished;
             progress = 100;

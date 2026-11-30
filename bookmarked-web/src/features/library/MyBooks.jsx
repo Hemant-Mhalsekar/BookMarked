@@ -244,19 +244,17 @@ function Spine({ item, selected, onChoose }) {
   const width = 40 + (seed % 5) * 4
   const height = 168 + (seed % 6) * 8
   const badge = badgeOf(item)
-  const surname = w.authors[0]?.split(' ').slice(-1)[0]
   return (
     <button type="button" onClick={onChoose} aria-pressed={selected}
             aria-label={`${w.title}${w.authors.length ? ` by ${w.authors.join(', ')}` : ''}, ${STATUS_LABELS[item.status]}`}
-            className={`relative flex shrink-0 flex-col items-center justify-between rounded-t-[3px] pb-3.5 pt-5 transition-transform duration-300 ease-editorial hover:-translate-y-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral ${light ? 'border-2 border-b-0 border-ink' : ''} ${selected ? '-translate-y-3.5 shadow-[0_0_0_3px_#EADBC3,0_0_0_6px_#C2562F]' : 'shadow-[inset_4px_0_0_rgba(255,255,255,.12),inset_-4px_0_0_rgba(0,0,0,.15)]'}`}
+            className={`relative flex shrink-0 flex-col items-center justify-start rounded-t-[3px] pb-3.5 pt-5 transition-transform duration-300 ease-editorial hover:-translate-y-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral ${light ? 'border-2 border-b-0 border-ink' : ''} ${selected ? '-translate-y-3.5 shadow-[0_0_0_3px_#EADBC3,0_0_0_6px_#C2562F]' : 'shadow-[inset_4px_0_0_rgba(255,255,255,.12),inset_-4px_0_0_rgba(0,0,0,.15)]'}`}
             style={{ width, height, background: bg, color: fg }}>
       {badge && (
         <span className={`absolute -top-3 left-1/2 -translate-x-1/2 -rotate-6 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold shadow-md ${stickerTone(item)}`}>
           {badge}
         </span>
       )}
-      <span className="max-h-[150px] overflow-hidden text-ellipsis whitespace-nowrap font-serif text-base [transform:rotate(180deg)] [writing-mode:vertical-rl]">{w.title}</span>
-      {surname && <span className="text-[9px] font-semibold uppercase tracking-[0.12em] [transform:rotate(180deg)] [writing-mode:vertical-rl]">{surname}</span>}
+      <span className="max-h-[calc(100%-8px)] overflow-hidden text-ellipsis whitespace-nowrap font-serif text-base [transform:rotate(180deg)] [writing-mode:vertical-rl]">{w.title}</span>
     </button>
   )
 }

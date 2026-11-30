@@ -1,10 +1,10 @@
 import ReaderPanel from './ReaderPanel'
 
 /** The ribbons in this book: jump to one, remove one, or mark the page you're on. */
-export default function BookmarksPanel({ open, onClose, surfaceClass, page, bookmarks, isMarked, onToggle, onRemove, onJump, error }) {
+export default function BookmarksPanel({ open, onClose, surfaceClass, container, page, bookmarks, isMarked, onToggle, onRemove, onJump, error }) {
   const sorted = [...bookmarks].sort((a, b) => a.page - b.page)
   return (
-    <ReaderPanel open={open} onClose={onClose} title="Bookmarks" surfaceClass={surfaceClass}>
+    <ReaderPanel open={open} onClose={onClose} title="Bookmarks" surfaceClass={surfaceClass} container={container}>
       <div className="flex flex-col gap-4">
         <button type="button" onClick={onToggle}
                 className={`h-11 w-full rounded-full text-sm font-medium transition-colors ${isMarked ? 'bg-[var(--r-chip)] text-[var(--r-ink)]' : 'bg-[var(--r-accent)] text-white'}`}>

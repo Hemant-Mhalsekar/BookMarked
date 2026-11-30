@@ -13,7 +13,7 @@ import { pageSounds } from './pageSounds'
  *
  * onFlip({ page, visiblePages, isFrontCover, isBackCover, orientation, totalPages }) fires on every turn.
  */
-const FlipBook = forwardRef(function FlipBook({ file, title, authors, coverUrl, initialPage = 1, singlePage, zoomed, curl, onFlip, onTotal, onShape }, ref) {
+const FlipBook = forwardRef(function FlipBook({ file, title, authors, coverUrl, initialPage = 1, singlePage, narrow = false, zoomed, curl, onFlip, onTotal, onShape }, ref) {
   const hostRef = useRef(null)
   const flipRef = useRef(null)
   const pdfRef = useRef(null)
@@ -68,6 +68,29 @@ const FlipBook = forwardRef(function FlipBook({ file, title, authors, coverUrl, 
   useEffect(() => {
     if (ready) paint(pageRef.current, total)
   }, [zoomed, ready, total, paint])
+
+  // StPageFlip only measures itself on window resizes; Enlarged and the book's shape change
+  // its width without one
+  useEffect(() => {
+    const host = hostRef.current
+    if (!host || typeof ResizeObserver === 'undefined') return undefined
+    let frame = 0
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        try {
+          flipRef.current?.update()
+        } catch {
+          // not laid out yet
+        }
+      })
+    })
+    observer.observe(host)
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
+  }, [])
 
   useEffect(() => {
     const host = hostRef.current
@@ -129,7 +152,7 @@ const FlipBook = forwardRef(function FlipBook({ file, title, authors, coverUrl, 
       const backIndex = pages.length
       pages.push(backCover({ title }))
 
-      const g = pageGeometry({ aspectRatio: aspect, singlePage })
+      const g = pageGeometry({ aspectRatio: aspect, singlePage, narrow })
       const flip = new PageFlip(stage, {
         width: g.width,
         height: g.height,
@@ -197,7 +220,7 @@ const FlipBook = forwardRef(function FlipBook({ file, title, authors, coverUrl, 
     }
     // rebuilt only for a new file, a new layout, the curl setting or a retry
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [file, singlePage, curl, reload])
+  }, [file, singlePage, narrow, curl, reload])
 
   useImperativeHandle(ref, () => ({
     next: () => flipRef.current?.flipNext('top'),
@@ -229,8 +252,8 @@ const FlipBook = forwardRef(function FlipBook({ file, title, authors, coverUrl, 
           <p className="font-hand text-2xl">opening the book…</p>
         </div>
       )}
-      <div ref={hostRef} className={`mx-auto w-full select-none ${singlePage ? 'bm-single-host max-w-[700px]' : 'max-w-[1040px]'}`}
-           style={{ minHeight: singlePage ? 360 : 420 }} />
+      <div ref={hostRef} className={`mx-auto w-full select-none ${singlePage ? 'bm-single-host' : ''} ${zoomed ? '' : singlePage ? 'max-w-[700px]' : 'max-w-[1040px]'}`}
+           style={{ minHeight: 260 }} />
     </div>
   )
 })
