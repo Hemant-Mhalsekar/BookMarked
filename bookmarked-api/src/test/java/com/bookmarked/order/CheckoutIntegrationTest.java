@@ -418,20 +418,22 @@ class CheckoutIntegrationTest {
         verifyPayment(c, online.get("razorpayOrderId").asText(), "pay_UNSHELVE1", 200);
         // never touched: taken off the shelves
         String untouched = buyNow(c, gone.paperback(), 1, "COD", address, 201).get("orderNumber").asText();
+        assertThat(json.readTree(mvc.perform(as(c, get("/api/library/items"))).andReturn().getResponse().getContentAsString()))
+                .hasSize(2);
+        // (two unpaid COD orders is the limit, so cancel these before the next one)
+        for (String number : List.of(paper, untouched)) {
+            mvc.perform(as(c, post("/api/orders/" + number + "/cancel"))).andExpect(status().isOk());
+        }
+
         // already being read: stays, with no copy
         String started = buyNow(c, read.paperback(), 1, "COD", address, 201).get("orderNumber").asText();
-        JsonNode before = json.readTree(mvc.perform(as(c, get("/api/library/items"))).andReturn().getResponse().getContentAsString());
-        assertThat(before).hasSize(3);
-        for (JsonNode item : before) {
+        for (JsonNode item : json.readTree(mvc.perform(as(c, get("/api/library/items"))).andReturn().getResponse().getContentAsString())) {
             if (item.get("work").get("title").asText().equals("Unshelve Read")) {
                 mvc.perform(as(c, patch("/api/library/items/" + item.get("id").asLong()))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"READING\"}")).andExpect(status().isOk());
             }
         }
-
-        for (String number : List.of(paper, untouched, started)) {
-            mvc.perform(as(c, post("/api/orders/" + number + "/cancel"))).andExpect(status().isOk());
-        }
+        mvc.perform(as(c, post("/api/orders/" + started + "/cancel"))).andExpect(status().isOk());
 
         Map<String, JsonNode> after = new LinkedHashMap<>();
         json.readTree(mvc.perform(as(c, get("/api/library/items"))).andReturn().getResponse().getContentAsString())
