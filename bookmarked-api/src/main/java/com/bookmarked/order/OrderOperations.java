@@ -202,6 +202,11 @@ public class OrderOperations {
         return shelf.shelve(order.getUserId(), bought, true);
     }
 
+    /** Cancelled or returned books come off the buyer's shelves (call after flushing the items). */
+    public void unshelve(PurchaseOrder order, List<OrderItem> items) {
+        shelf.unshelve(order.getUserId(), items.stream().map(i -> i.getVariant().getBook().getId()).toList());
+    }
+
     public void cancelItems(PurchaseOrder order, String note) {
         for (OrderItem item : order.getItems()) {
             item.setFulfillmentStatus(FulfillmentStatus.CANCELLED);

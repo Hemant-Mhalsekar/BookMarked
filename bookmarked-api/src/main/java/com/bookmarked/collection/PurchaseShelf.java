@@ -12,6 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -97,6 +99,56 @@ public class PurchaseShelf {
                     userId, Timestamp.from(clock.instant()));
         } catch (DuplicateKeyException alreadySynced) {
             // another request synced at the same moment; its work stands
+        }
+    }
+
+    /**
+     * Cancelled or returned books come off the shelves again (runs inside the caller's
+     * transaction, after the items' new status is flushed). What you still own is worked out
+     * from your remaining orders: a paperback cancelled while you keep the e-book leaves a
+     * digital copy. A book with nothing left is taken off the shelves if it only got there by
+     * the purchase and you never touched it; otherwise it stays, with no copy, so your
+     * reading, rating and notes aren't lost.
+     */
+    public void unshelve(long userId, Collection<Long> bookIds) {
+        Timestamp now = Timestamp.from(clock.instant());
+        for (Long bookId : new LinkedHashSet<>(bookIds)) {
+            List<Object[]> existing = jdbc.query("""
+                    select li.id, li.ownership, li.added_via, li.status, li.rating, li.notes, li.progress_percent
+                    from library_items li join works w on w.id = li.work_id
+                    where li.user_id = ? and w.book_id = ? order by li.id limit 1
+                    """, (rs, i) -> new Object[]{rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4),
+                    rs.getObject(5), rs.getString(6), rs.getObject(7)}, userId, bookId);
+            if (existing.isEmpty()) {
+                continue;
+            }
+            Object[] item = existing.get(0);
+            String owned = null;
+            for (String format : jdbc.queryForList("""
+                    select distinct oi.format
+                    from order_items oi
+                    join orders o on o.id = oi.order_id
+                    join book_variants v on v.id = oi.variant_id
+                    where o.user_id = ? and v.book_id = ? and o.status in ('CONFIRMED', 'COMPLETED')
+                      and oi.fulfillment_status not in ('CANCELLED', 'RETURNED')
+                    """, String.class, userId, bookId)) {
+                owned = merge(owned, "EBOOK".equals(format) ? "DIGITAL" : "PHYSICAL");
+            }
+            long id = (Long) item[0];
+            if (owned != null) {
+                if (!owned.equals(item[1])) {
+                    jdbc.update("update library_items set ownership = ?, updated_at = ? where id = ?", owned, now, id);
+                }
+                continue;
+            }
+            boolean untouched = "PURCHASE".equals(item[2]) && "UNREAD".equals(item[3]) && item[4] == null
+                    && (item[5] == null || ((String) item[5]).isBlank())
+                    && (item[6] == null || ((Number) item[6]).intValue() == 0);
+            if (untouched) {
+                jdbc.update("delete from library_items where id = ?", id);
+            } else {
+                jdbc.update("update library_items set ownership = 'NONE', is_new = false, updated_at = ? where id = ?", now, id);
+            }
         }
     }
 

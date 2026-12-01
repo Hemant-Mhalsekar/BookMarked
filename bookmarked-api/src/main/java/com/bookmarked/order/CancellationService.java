@@ -122,6 +122,7 @@ public class CancellationService {
         }
         ops.refreshOrderStatus(order);
         orders.flush();
+        ops.unshelve(order, toCancel);
 
         tellCustomer(order, toCancel, refund, staffId != null ? reason : null);
         log.info("Cancelled {} item(s) of {} (refund {}) by {}", toCancel.size(), order.getOrderNumber(), refund,
