@@ -307,6 +307,7 @@ public class ReturnService {
         ops.history(l.item(), FulfillmentStatus.RETURNED, "Returned and refunded", staffId);
         ops.refreshOrderStatus(l.order());
         orders.flush();
+        ops.unshelve(l.order(), List.of(l.item()));
         tell(l, "Refund of " + OrderOperations.rupees(amount) + " for your return",
                 cod ? "We've sent it to " + l.upiId() + " (UPI reference " + upiReference.strip() + ")."
                         : "It's on its way to your original payment method and usually arrives within 5–7 working days.");

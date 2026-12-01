@@ -405,6 +405,44 @@ class CheckoutIntegrationTest {
     }
 
     @Test
+    void cancelled_books_come_off_the_shelves() throws Exception {
+        Customer c = newCustomer(true);
+        Book kept = createBook("Unshelve Kept", "300", "250", 5, true);
+        Book gone = createBook("Unshelve Gone", "300", "250", 5, false);
+        Book read = createBook("Unshelve Read", "300", "250", 5, false);
+        long address = addAddress(c);
+
+        // paperback cancelled, e-book kept: a digital copy is left
+        String paper = buyNow(c, kept.paperback(), 1, "COD", address, 201).get("orderNumber").asText();
+        JsonNode online = buyNow(c, kept.ebook(), 1, "ONLINE", null, 201);
+        verifyPayment(c, online.get("razorpayOrderId").asText(), "pay_UNSHELVE1", 200);
+        // never touched: taken off the shelves
+        String untouched = buyNow(c, gone.paperback(), 1, "COD", address, 201).get("orderNumber").asText();
+        // already being read: stays, with no copy
+        String started = buyNow(c, read.paperback(), 1, "COD", address, 201).get("orderNumber").asText();
+        JsonNode before = json.readTree(mvc.perform(as(c, get("/api/library/items"))).andReturn().getResponse().getContentAsString());
+        assertThat(before).hasSize(3);
+        for (JsonNode item : before) {
+            if (item.get("work").get("title").asText().equals("Unshelve Read")) {
+                mvc.perform(as(c, patch("/api/library/items/" + item.get("id").asLong()))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"READING\"}")).andExpect(status().isOk());
+            }
+        }
+
+        for (String number : List.of(paper, untouched, started)) {
+            mvc.perform(as(c, post("/api/orders/" + number + "/cancel"))).andExpect(status().isOk());
+        }
+
+        Map<String, JsonNode> after = new LinkedHashMap<>();
+        json.readTree(mvc.perform(as(c, get("/api/library/items"))).andReturn().getResponse().getContentAsString())
+                .forEach(i -> after.put(i.get("work").get("title").asText(), i));
+        assertThat(after).containsOnlyKeys("Unshelve Kept", "Unshelve Read");
+        assertThat(after.get("Unshelve Kept").get("ownership").asText()).isEqualTo("DIGITAL");
+        assertThat(after.get("Unshelve Read").get("ownership").asText()).isEqualTo("NONE");
+        assertThat(after.get("Unshelve Read").get("status").asText()).isEqualTo("READING");
+    }
+
+    @Test
     void checkout_guards() throws Exception {
         Customer c = newCustomer(false);
         Book book = createBook("Checkout Guards", "300", "250", 5, true);
