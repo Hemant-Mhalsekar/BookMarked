@@ -116,6 +116,32 @@ class DiscoveryAndCollectionIntegrationTest {
     }
 
     @Test
+    void staff_find_covers_by_title_and_author_with_the_same_title_first() throws Exception {
+        ExternalBook other = new ExternalBook("OPEN_LIBRARY", "OL901W", "Lanterns: A Study Guide", null, List.of("Someone Else"),
+                null, null, 2001, null, null, null, null, "https://covers.openlibrary.org/b/id/901-M.jpg", null, null);
+        ExternalBook noCover = new ExternalBook("OPEN_LIBRARY", "OL902W", "The Lantern Keeper", null, List.of("Imogen Vale"),
+                null, null, 2010, null, null, null, null, null, null, null);
+        ExternalBook same = new ExternalBook("OPEN_LIBRARY", "OL903W", "The Lantern Keeper", null, List.of("Imogen Vale"),
+                null, null, 2012, null, null, null, null, "https://covers.openlibrary.org/b/id/903-M.jpg", null, null);
+        when(openLibrary.search(eq("Lantern Keeper: A Novel Imogen Vale"), eq(BookMetadataProvider.Field.ANY), anyInt()))
+                .thenReturn(List.of(other, noCover, same));
+
+        mvc.perform(bearer(admin, get("/api/admin/books/cover-candidates"))
+                        .param("title", "Lantern Keeper: A Novel").param("author", "Imogen Vale"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.candidates.length()").value(2))
+                .andExpect(jsonPath("$.candidates[0].coverUrl").value("https://covers.openlibrary.org/b/id/903-L.jpg"))
+                .andExpect(jsonPath("$.candidates[0].previewUrl").value("https://covers.openlibrary.org/b/id/903-M.jpg"))
+                .andExpect(jsonPath("$.candidates[0].sameTitle").value(true))
+                .andExpect(jsonPath("$.candidates[1].sameTitle").value(false));
+        // staff only
+        mvc.perform(get("/api/admin/books/cover-candidates").param("title", "Lantern Keeper"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(bearer(admin, get("/api/admin/books/cover-candidates")).param("title", "x"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void isbn_lookup_checks_the_store_then_external_sources() throws Exception {
         String sold = isbn13(4200);
         storeBook("Lanternfall", sold);

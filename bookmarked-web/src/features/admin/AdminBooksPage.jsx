@@ -14,12 +14,13 @@ export default function AdminBooksPage() {
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
   const status = params.get('status') ?? 'all'
+  const missingCover = params.get('cover') === 'missing'
   const page = Math.max(1, Number(params.get('page')) || 1)
   const [text, setText] = useState(q)
 
   useEffect(() => setText(q), [q])
 
-  const { data, isFetching, error } = useAdminBooksQuery({ q: q || undefined, status, page: page - 1, size: 20 })
+  const { data, isFetching, error } = useAdminBooksQuery({ q: q || undefined, status, missingCover: missingCover || undefined, page: page - 1, size: 20 })
   const [setActive, activeState] = useSetBookActiveMutation()
   const [setFeatured, featuredState] = useSetBookFeaturedMutation()
   const toggleError = activeState.error ?? featuredState.error
@@ -60,6 +61,11 @@ export default function AdminBooksPage() {
           <option value="active">Visible in store</option>
           <option value="inactive">Hidden</option>
         </select>
+        <label className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm">
+          <input type="checkbox" className="h-4 w-4 rounded border-slate-300" checked={missingCover}
+                 onChange={(e) => update({ cover: e.target.checked ? 'missing' : '' })} />
+          Missing a cover
+        </label>
       </div>
 
       {error && <Alert type="error">{parseApiError(error).message}</Alert>}

@@ -27,6 +27,10 @@ export const adminCatalogApi = api.injectEndpoints({
       query: ({ id, featured }) => ({ url: `/admin/books/${id}/featured`, method: 'PATCH', body: { featured } }),
       invalidatesTags: ['AdminBook', 'Book'],
     }),
+    coverCandidates: build.query({
+      query: ({ title, author }) => ({ url: '/admin/books/cover-candidates', params: { title, author: author || undefined } }),
+      keepUnusedDataFor: 600,
+    }),
     adminAuthors: build.query({
       query: (q) => ({ url: '/admin/authors', params: { q } }),
     }),
@@ -57,6 +61,7 @@ export const {
   useSetBookActiveMutation,
   useSetBookFeaturedMutation,
   useAdminAuthorsQuery,
+  useLazyCoverCandidatesQuery,
   useAdminCategoriesQuery,
   useCreateCategoryMutation,
   useUpdateCategoryMutation,

@@ -10,6 +10,7 @@ import {
   useCreateBookMutation,
   useUpdateBookMutation,
 } from './adminCatalogApi'
+import CoverFinder from './CoverFinder'
 import EbookFilesPanel from './EbookFilesPanel'
 import { emptyBookForm, formatLabel, FORMATS, fromAdminBook, toBookRequest, validateBookForm } from './bookForm'
 
@@ -112,8 +113,10 @@ function BookForm({ existing }) {
               <TextInput label="Language" value={form.language} onChange={(e) => set({ language: e.target.value })} />
             </div>
             <TextInput label="Cover image URL" value={form.coverImageUrl} error={errors.coverImageUrl} placeholder="https://…"
-                       hint="Image uploads arrive with the media step; paste an https link for now."
+                       hint="Paste an https link, or find the cover by the book's title and author."
                        onChange={(e) => set({ coverImageUrl: e.target.value })} />
+            <CoverFinder title={form.title} author={form.authors[0]} current={form.coverImageUrl}
+                         onPick={(coverImageUrl) => set({ coverImageUrl })} />
           </section>
 
           <section className="card space-y-4">
