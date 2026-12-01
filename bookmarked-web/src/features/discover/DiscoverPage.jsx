@@ -67,7 +67,7 @@ export default function DiscoverPage() {
   )
 }
 
-function Results({ q, field }) {
+export function Results({ q, field }) {
   const { data, isFetching, error } = useDiscoverSearchQuery({ q, field })
 
   if (isFetching && !data) {

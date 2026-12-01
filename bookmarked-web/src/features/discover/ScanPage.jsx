@@ -11,6 +11,8 @@ import { isbnFromBarcode, toIsbn13 } from '../../utils/isbn'
 import { selectUser } from '../auth/authSlice'
 import { useAddLibraryItemMutation } from '../library/collectionApi'
 import { cameraProblem, createBookBarcodeDetector } from './barcodeScanner'
+import CoverLookup from './CoverLookup'
+import { readCover } from './coverReader'
 import { useLazyIsbnLookupQuery } from './discoverApi'
 import { rememberDiscovery } from './recentDiscoveries'
 
@@ -38,6 +40,9 @@ export default function ScanPage() {
   const [manualError, setManualError] = useState(null)
   const [showResult, setShowResult] = useState(false)
   const [added, setAdded] = useState(null)
+  // a cover photo being read: { phase, progress, preview, query }
+  const [cover, setCover] = useState(null)
+  const fileRef = useRef(null)
   const [lookup, result] = useLazyIsbnLookupQuery()
   const videoRef = useRef(null)
   const streamRef = useRef(null)
@@ -61,6 +66,7 @@ export default function ScanPage() {
   }, [result.data])
 
   const find = (isbn13) => {
+    setCover(null)
     setHint(null)
     setAdded(null)
     setShowResult(true)
@@ -71,6 +77,43 @@ export default function ScanPage() {
     setShowResult(false)
     setAdded(null)
     setManual('')
+    setCover(null)
+  }
+
+  // read the cover in a canvas or <img>; preview is what we show beside the results
+  const readFrom = async (source, preview) => {
+    setShowResult(false)
+    setAdded(null)
+    setCover({ phase: 'reading', progress: 0, preview })
+    try {
+      const query = await readCover(source, (progress) => setCover((c) => (c?.phase === 'reading' ? { ...c, progress } : c)))
+      setCover({ phase: 'done', preview, query })
+    } catch {
+      setCover({ phase: 'failed', preview, query: '' })
+    }
+  }
+
+  const snapCover = () => {
+    const video = videoRef.current
+    if (!video || video.readyState < 2) return
+    const frame = document.createElement('canvas')
+    frame.width = video.videoWidth
+    frame.height = video.videoHeight
+    frame.getContext('2d').drawImage(video, 0, 0)
+    stop()
+    readFrom(frame, frame.toDataURL('image/jpeg', 0.8))
+  }
+
+  const onPhoto = (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file || !file.type.startsWith('image/')) return
+    stop()
+    const url = URL.createObjectURL(file)
+    const img = new Image()
+    img.onload = () => readFrom(img, url)
+    img.onerror = () => setCover({ phase: 'failed', preview: null, query: '' })
+    img.src = url
   }
 
   const start = async () => {
@@ -136,7 +179,8 @@ export default function ScanPage() {
       <p className="hand mt-4">what&rsquo;s on your shelf?</p>
       <h1 className="text-[40px] leading-tight sm:text-[52px]">Scan a book</h1>
       <p className="mt-2 max-w-2xl text-[15px] text-muted">
-        Hold the barcode on the back cover inside the frame. It&rsquo;s read on your device; nothing is recorded or uploaded.
+        Hold the barcode on the back cover inside the frame, or snap the front cover. Both are read on your device:
+        photos aren&rsquo;t uploaded, only the words we read are searched.
       </p>
 
       <div className="mt-8 flex flex-wrap items-start gap-10">
@@ -162,9 +206,14 @@ export default function ScanPage() {
                 </button>
               )}
               {camera === 'on' && (
-                <button type="button" onClick={stop} className="absolute bottom-5 left-1/2 min-h-[44px] -translate-x-1/2 rounded-full bg-paper-card/90 px-5 text-sm font-medium">
-                  Stop camera
-                </button>
+                <div className="absolute inset-x-0 bottom-5 flex justify-center gap-2 px-3">
+                  <button type="button" onClick={snapCover} className="min-h-[44px] rounded-full bg-mustard px-4 text-sm font-semibold text-mustard-ink shadow-lg">
+                    Snap the front cover
+                  </button>
+                  <button type="button" onClick={stop} className="min-h-[44px] rounded-full bg-paper-card/90 px-4 text-sm font-medium">
+                    Stop
+                  </button>
+                </div>
               )}
             </div>
           </div>
@@ -186,10 +235,22 @@ export default function ScanPage() {
               ? <p id="isbn-error" className="mt-1.5 text-xs text-coral-deep">{manualError}</p>
               : <p id="isbn-hint" className="mt-1.5 text-xs text-muted">ISBN-10 or ISBN-13, with or without dashes.</p>}
           </form>
+
+          <div className="mt-5 rounded-xl border border-dashed border-line p-4">
+            <p className="text-[13px] font-semibold">No barcode at all? Photograph the front cover</p>
+            <p className="mt-1 text-xs text-muted">We read the title and author and show you matches to pick from.</p>
+            <input ref={fileRef} type="file" accept="image/*" capture="environment" onChange={onPhoto} className="sr-only"
+                   tabIndex={-1} aria-hidden="true" />
+            <button type="button" onClick={() => fileRef.current?.click()} disabled={cover?.phase === 'reading'}
+                    className="btn-secondary mt-3 !min-h-[40px] text-sm">
+              Take or choose a photo
+            </button>
+          </div>
         </section>
 
         <div className="min-w-0 flex-[999_1_480px]" aria-live="polite">
-          {!showResult && <Tips />}
+          {cover && <CoverLookup cover={cover} onAgain={() => { setCover(null); fileRef.current?.click() }} />}
+          {!showResult && !cover && <Tips />}
           {showResult && result.isFetching && <p className="flex items-center gap-2 py-10 text-muted"><Spinner /> Looking up the book…</p>}
           {showResult && !result.isFetching && result.error && <NotFound error={result.error} onAgain={reset} />}
           {found && !added && <FoundCard data={result.data} onAdded={setAdded} onAgain={() => { reset(); start() }} />}
