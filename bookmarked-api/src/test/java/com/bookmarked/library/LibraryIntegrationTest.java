@@ -30,6 +30,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.testcontainers.containers.MySQLContainer;
@@ -49,13 +50,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -214,11 +213,11 @@ class LibraryIntegrationTest {
         JsonNode dl = fetchPost(c, "/api/library/" + ebook + "/download-link");
         assertThat(dl.get("downloadsLeft").asInt()).isEqualTo(4);
         MvcResult started = mvc.perform(get(dl.get("url").asText())).andExpect(request().asyncStarted()).andReturn();
-        byte[] copy = mvc.perform(asyncDispatch(started))
-                .andExpect(status().isOk())
-                .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.startsWith("attachment")))
-                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")))
-                .andReturn().getResponse().getContentAsByteArray();
+        MockHttpServletResponse res = finished(started);
+        assertThat(res.getStatus()).isEqualTo(200);
+        assertThat(res.getHeader("Content-Disposition")).startsWith("attachment");
+        assertThat(res.getHeader("Cache-Control")).contains("no-store");
+        byte[] copy = res.getContentAsByteArray();
         try (PDDocument doc = Loader.loadPDF(copy)) {
             assertThat(doc.getNumberOfPages()).isEqualTo(12);
             String text = new PDFTextStripper().getText(doc);
@@ -343,10 +342,11 @@ class LibraryIntegrationTest {
         // the download names the buyer: in the zip comment and ComicInfo.xml (and a licence page when fonts exist)
         JsonNode dl = fetchPost(c, "/api/library/" + comic + "/download-link");
         MvcResult started = mvc.perform(get(dl.get("url").asText())).andExpect(request().asyncStarted()).andReturn();
-        byte[] copy = mvc.perform(asyncDispatch(started)).andExpect(status().isOk())
-                .andExpect(header().string("Content-Type", "application/vnd.comicbook+zip"))
-                .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString(".cbz")))
-                .andReturn().getResponse().getContentAsByteArray();
+        MockHttpServletResponse res = finished(started);
+        assertThat(res.getStatus()).isEqualTo(200);
+        assertThat(res.getContentType()).isEqualTo("application/vnd.comicbook+zip");
+        assertThat(res.getHeader("Content-Disposition")).contains(".cbz");
+        byte[] copy = res.getContentAsByteArray();
         List<String> names = zipNames(copy);
         assertThat(names).contains("0001.jpg", "0023.jpg", "ComicInfo.xml");
         assertThat(names.stream().filter(n -> n.endsWith(".jpg"))).hasSize(23);
@@ -449,16 +449,24 @@ class LibraryIntegrationTest {
 
     private byte[] streamAs(MockHttpServletRequestBuilder req, String type) throws Exception {
         MvcResult started = mvc.perform(req).andExpect(request().asyncStarted()).andReturn();
-        return mvc.perform(asyncDispatch(started)).andExpect(status().isOk())
-                .andExpect(header().string("Content-Type", type))
-                .andReturn().getResponse().getContentAsByteArray();
+        MockHttpServletResponse res = finished(started);
+        assertThat(res.getStatus()).isEqualTo(200);
+        assertThat(res.getContentType()).isEqualTo(type);
+        return res.getContentAsByteArray();
     }
 
     private byte[] stream(MockHttpServletRequestBuilder req) throws Exception {
-        MvcResult started = mvc.perform(req).andExpect(request().asyncStarted()).andReturn();
-        return mvc.perform(asyncDispatch(started)).andExpect(status().isOk())
-                .andExpect(header().string("Content-Type", "application/pdf"))
-                .andReturn().getResponse().getContentAsByteArray();
+        return streamAs(req, "application/pdf");
+    }
+
+    /**
+     * Waits until the streamed body has been written, then reads the response it was written to.
+     * (Not asyncDispatch: it copies the request's attributes while the async thread may still be
+     * updating them, which failed now and then with a ConcurrentModificationException.)
+     */
+    private static MockHttpServletResponse finished(MvcResult started) {
+        started.getAsyncResult(30_000);
+        return started.getResponse();
     }
 
     private void buyEbook(Customer c, long variantId) throws Exception {
