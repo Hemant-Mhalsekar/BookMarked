@@ -22,6 +22,7 @@ import com.bookmarked.common.ApiException;
 import com.bookmarked.common.PageResponse;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -67,7 +68,7 @@ public class AdminBookService {
     // ------------------------------------------------------------------
 
     @Transactional(readOnly = true)
-    public PageResponse<AdminBookRow> list(String q, String status, int page, int size) {
+    public PageResponse<AdminBookRow> list(String q, String status, boolean missingCover, int page, int size) {
         Boolean active = switch (status == null ? "all" : status.toLowerCase()) {
             case "active" -> Boolean.TRUE;
             case "inactive" -> Boolean.FALSE;
@@ -78,7 +79,12 @@ public class AdminBookService {
             throw ApiException.badRequest("INVALID_PAGE", "page must be >= 0 and size between 1 and 100");
         }
         var pageable = PageRequest.of(page, size, Sort.by(Sort.Order.desc("updatedAt"), Sort.Order.desc("id")));
-        return PageResponse.of(books.findAll(BookSpecifications.adminSearch(q, active), pageable), AdminBookRow::from);
+        Specification<Book> where = BookSpecifications.adminSearch(q, active);
+        if (missingCover) {
+            where = where.and((root, query, cb) -> cb.or(cb.isNull(root.get("coverImageUrl")),
+                    cb.equal(root.get("coverImageUrl"), "")));
+        }
+        return PageResponse.of(books.findAll(where, pageable), AdminBookRow::from);
     }
 
     @Transactional(readOnly = true)

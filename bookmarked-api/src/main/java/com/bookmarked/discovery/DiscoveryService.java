@@ -73,6 +73,73 @@ public class DiscoveryService {
         this.missCache = Caffeine.newBuilder().expireAfterWrite(java.time.Duration.ofHours(1)).maximumSize(20_000).build();
     }
 
+    /** A cover staff can pick for a store book: the image to save, a smaller preview and where it came from. */
+    public record CoverCandidate(String coverUrl, String previewUrl, String title, List<String> authors,
+                                 Integer year, String sourceLabel, boolean sameTitle) {
+    }
+
+    public record CoverSearch(List<CoverCandidate> candidates, List<String> unavailable) {
+    }
+
+    /**
+     * Covers for a book in the shop, found by title and author (one search per request, cached).
+     * Books with the same title come first. Open Library covers are linked by cover id, at the
+     * large size; they're never copied.
+     */
+    public CoverSearch coverCandidates(String rawTitle, String rawAuthor) {
+        String title = rawTitle == null ? "" : rawTitle.strip().replaceAll("\\s+", " ");
+        String author = rawAuthor == null ? "" : rawAuthor.strip().replaceAll("\\s+", " ");
+        if (title.length() < 2 || title.length() > 200 || author.length() > 120) {
+            throw ApiException.badRequest("INVALID_QUERY", "Give the book's title (and its author, if you know it).");
+        }
+        String query = author.isEmpty() ? title : title + " " + author;
+        List<String> unavailable = new ArrayList<>();
+        Map<String, CoverCandidate> found = new java.util.LinkedHashMap<>();
+        String wanted = normalTitle(title);
+        for (BookMetadataProvider p : providers) {
+            if (!p.enabled()) {
+                continue;
+            }
+            String key = p.id() + "|COVER|" + query.toLowerCase(Locale.ROOT);
+            List<ExternalBook> results = searchCache.getIfPresent(key);
+            if (results == null) {
+                try {
+                    results = p.search(query, BookMetadataProvider.Field.ANY, EXTERNAL_LIMIT);
+                    searchCache.put(key, results);
+                } catch (BookMetadataProvider.ProviderUnavailableException e) {
+                    log.warn("{} cover search failed: {}", p.id(), e.getMessage());
+                    unavailable.add(p.label());
+                    continue;
+                }
+            }
+            for (ExternalBook b : results) {
+                if (b.coverUrl() == null || !b.coverUrl().startsWith("https://")) {
+                    continue;
+                }
+                String large = b.coverUrl().replaceFirst("-[SM]\\.jpg$", "-L.jpg");
+                boolean same = normalTitle(b.title()).equals(wanted);
+                found.putIfAbsent(large, new CoverCandidate(large, b.coverUrl(), b.title(), b.authors(),
+                        b.firstPublishYear(), p.label(), same));
+            }
+        }
+        List<CoverCandidate> ranked = found.values().stream()
+                .sorted((a, b) -> Boolean.compare(b.sameTitle(), a.sameTitle()))
+                .limit(12)
+                .toList();
+        return new CoverSearch(ranked, unavailable);
+    }
+
+    static String normalTitle(String title) {
+        if (title == null) {
+            return "";
+        }
+        // "Sapiens: A Brief History of Humankind" and "Sapiens" are the same book
+        int colon = title.indexOf(':');
+        String main = colon > 0 ? title.substring(0, colon) : title;
+        String t = main.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", " ").strip();
+        return t.replaceFirst("^(the|a|an) ", "");
+    }
+
     public SearchResults search(AuthUser caller, String rawQuery, String rawField) {
         String query = rawQuery == null ? "" : rawQuery.strip().replaceAll("\\s+", " ");
         if (query.length() < 2 || query.length() > 120) {
