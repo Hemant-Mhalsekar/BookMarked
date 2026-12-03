@@ -1,0 +1,29 @@
+# Weekly update pull requests (into `updates`, like other work), grouped so there are only a few to review. Minor and patch
+# updates come together per ecosystem; major versions (breaking changes) come one by one.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /bookmarked-web
+    target-branch: updates
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      web-minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: maven
+    directory: /bookmarked-api
+    target-branch: updates
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      api-minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: updates
+    schedule:
+      interval: monthly

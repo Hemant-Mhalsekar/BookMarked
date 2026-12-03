@@ -1,0 +1,28 @@
+name: Keep the API awake
+
+# Render's free plan stops the API after 15 minutes without traffic, and the next visitor waits
+# about a minute for it to start again. This pings the health check every 14 minutes from
+# 08:30 to 23:30 India time (03:00-17:59 UTC), so the shop answers quickly through the day
+# and the free plan's monthly hours aren't used up overnight. GitHub may run scheduled jobs
+# a few minutes late, so the API can still fall asleep now and then.
+on:
+  schedule:
+    - cron: '*/14 3-17 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Ping the health check
+        run: |
+          for attempt in 1 2 3; do
+            if curl --silent --show-error --fail --max-time 90 https://bookmarked-api.onrender.com/actuator/health; then
+              echo; echo "API is up"; exit 0
+            fi
+            echo "Attempt $attempt failed; retrying in 20 s"; sleep 20
+          done
+          echo "::warning::The API didn't answer its health check"
