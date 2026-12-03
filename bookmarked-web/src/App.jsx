@@ -20,6 +20,8 @@ import VerifyEmailPage from './features/auth/VerifyEmailPage'
 import AdminBookFormPage from './features/admin/AdminBookFormPage'
 import AdminBooksPage from './features/admin/AdminBooksPage'
 import AdminCategoriesPage from './features/admin/AdminCategoriesPage'
+import AdminSeriesPage from './features/admin/AdminSeriesPage'
+import SeriesPage from './features/series/SeriesPage'
 import AdminLayout from './features/admin/AdminLayout'
 import AdminReviewsPage from './features/admin/AdminReviewsPage'
 import AdminAuditPage from './features/admin/people/AdminAuditPage'
@@ -90,6 +92,7 @@ export default function App() {
         <Route index element={<HomePage />} />
         <Route path="books" element={<BooksPage />} />
         <Route path="book/:slug" element={<BookDetailsPage />} />
+        <Route path="series/:slug" element={<SeriesPage />} />
         <Route path="stack" element={<StackPage />} />
         <Route path="discover" element={<DiscoverPage />} />
         <Route path="discover/scan" element={<Suspense fallback={<FullPageSpinner />}><ScanPage /></Suspense>} />
@@ -135,6 +138,7 @@ export default function App() {
             <Route element={<ProtectedRoute staffOnly permission="BOOK_READ" />}>
               <Route path="books" element={<AdminBooksPage />} />
               <Route path="categories" element={<AdminCategoriesPage />} />
+              <Route path="series" element={<AdminSeriesPage />} />
               <Route path="inventory" element={<AdminInventoryPage />} />
             </Route>
             <Route element={<ProtectedRoute staffOnly permission="ORDER_READ" />}>

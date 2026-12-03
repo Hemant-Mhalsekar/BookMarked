@@ -1,6 +1,11 @@
 package com.bookmarked.library;
 
+import com.bookmarked.catalog.AuthorRepository;
+import com.bookmarked.catalog.BookRepository;
+import com.bookmarked.catalog.BookVariantRepository;
 import com.bookmarked.catalog.CategoryRepository;
+import com.bookmarked.discovery.DiscoveryService;
+import com.bookmarked.seed.ClassicsSeeder;
 import com.bookmarked.common.RateLimitService;
 import com.bookmarked.mail.MailService;
 import com.bookmarked.payment.RazorpayGateway;
@@ -21,6 +26,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.cache.CacheManager;
+import org.springframework.context.ApplicationContext;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -33,6 +40,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -102,6 +110,8 @@ class LibraryIntegrationTest {
     CategoryRepository categories;
     @Autowired
     JdbcTemplate jdbc;
+    @Autowired
+    ApplicationContext context;
 
     @MockitoBean
     MailService mail;
@@ -238,6 +248,37 @@ class LibraryIntegrationTest {
         assertThat(fetch(c, "/api/library").get(0).get("downloadsLeft").asInt()).isZero();
         // reading still works after the downloads run out
         assertThat(pages(stream(get(fetchPost(c, "/api/library/" + ebook + "/read-link").get("url").asText())))).isEqualTo(12);
+    }
+
+    @Test
+    void bundled_classics_arrive_ready_to_read_and_are_added_once() throws Exception {
+        DiscoveryService covers = org.mockito.Mockito.mock(DiscoveryService.class);
+        when(covers.coverCandidates("Alice's Adventures in Wonderland", "Lewis Carroll")).thenReturn(new DiscoveryService.CoverSearch(
+                List.of(new DiscoveryService.CoverCandidate("https://covers.openlibrary.org/b/id/5-L.jpg",
+                        "https://covers.openlibrary.org/b/id/5-M.jpg", "Alice's Adventures in Wonderland",
+                        List.of("Lewis Carroll"), 1865, "Open Library", true)), List.of()));
+        ClassicsSeeder seeder = new ClassicsSeeder(context.getBean(BookRepository.class), context.getBean(BookVariantRepository.class),
+                context.getBean(AuthorRepository.class), categories, context.getBean(EbookFileService.class), covers,
+                context.getBean(CacheManager.class), context.getBean(TransactionTemplate.class));
+        ClassicsSeeder.Classic alice = ClassicsSeeder.CLASSICS.stream()
+                .filter(c -> c.slug().equals("alices-adventures-in-wonderland")).findFirst().orElseThrow();
+
+        assertThat(seeder.seed(alice)).isTrue();
+        assertThat(seeder.seed(alice)).isFalse();   // nothing left to add the second time
+
+        JsonNode book = json.readTree(mvc.perform(get("/api/books/alices-adventures-in-wonderland")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+        assertThat(book.get("coverImageUrl").asText()).isEqualTo("https://covers.openlibrary.org/b/id/5-L.jpg");
+        assertThat(book.get("variants")).hasSize(1);
+        JsonNode ebook = book.get("variants").get(0);
+        assertThat(ebook.get("format").asText()).isEqualTo("EBOOK");
+        assertThat(ebook.get("pages").asInt()).isGreaterThan(50);
+        assertThat(ebook.get("sampleAvailable").asBoolean()).isTrue();
+        assertThat(jdbc.queryForObject("select count(*) from books where slug = 'alices-adventures-in-wonderland'", Integer.class))
+                .isEqualTo(1);
+        assertThat(categories.findBySlug("classics")).isPresent();
+        // the free sample is a real, readable PDF
+        assertThat(pages(stream(get("/api/books/variants/" + ebook.get("id").asLong() + "/sample")))).isPositive();
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.bookmarked.discovery;
 
 import com.bookmarked.auth.security.AuthUser;
 import com.bookmarked.catalog.CatalogService;
+import com.bookmarked.series.SeriesService;
 import com.bookmarked.catalog.dto.CatalogDtos.BookCard;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -35,16 +36,19 @@ public class RecommendationService {
     }
 
     static final int LIMIT = 10;
+    private static final int SERIES_WEIGHT = 6;
     private static final int AUTHOR_WEIGHT = 3;
     private static final int SHELF_WEIGHT = 1;
     private static final String FAVOURITE = "Loved by our readers";
 
     private final JdbcTemplate jdbc;
     private final CatalogService catalog;
+    private final SeriesService series;
 
-    public RecommendationService(JdbcTemplate jdbc, CatalogService catalog) {
+    public RecommendationService(JdbcTemplate jdbc, CatalogService catalog, SeriesService series) {
         this.jdbc = jdbc;
         this.catalog = catalog;
+        this.series = series;
     }
 
     @Transactional(readOnly = true)
@@ -87,7 +91,13 @@ public class RecommendationService {
                 where li.user_id = ? and w.book_id is not null
                 """, Long.class, userId));
 
-        if (seeds.isEmpty()) {
+        // books they're reading or finished: their series' next books are suggested too
+        List<Long> onTheGo = jdbc.queryForList("""
+                select w.book_id from library_items li join works w on w.id = li.work_id
+                where li.user_id = ? and w.book_id is not null and li.status in ('READING', 'COMPLETED')
+                """, Long.class, userId);
+
+        if (seeds.isEmpty() && onTheGo.isEmpty()) {
             return new ForYou(false, favourites(exclude, LIMIT));
         }
 
@@ -95,9 +105,19 @@ public class RecommendationService {
         Map<Long, Integer> score = new HashMap<>();
         Map<Long, String> reason = new HashMap<>();
 
+        // the next book in a series they bought, loved, are reading or finished comes first
+        Set<Long> inSeries = new HashSet<>(seeds.keySet());
+        inSeries.addAll(onTheGo);
+        series.nextAfter(inSeries).forEach((book, name) -> {
+            if (!exclude.contains(book)) {
+                score.merge(book, SERIES_WEIGHT, Integer::sum);
+                reason.putIfAbsent(book, "Next in " + name);
+            }
+        });
+
         // shared authors
         Map<Long, String> authorNames = new HashMap<>();
-        jdbc.query("select distinct a.id, a.name from book_authors ba join authors a on a.id = ba.author_id where ba.book_id in ("
+        if (!seedIds.isEmpty()) jdbc.query("select distinct a.id, a.name from book_authors ba join authors a on a.id = ba.author_id where ba.book_id in ("
                 + marks(seedIds) + ")", rs -> {
             authorNames.put(rs.getLong(1), rs.getString(2));
         }, seedIds.toArray());
@@ -115,7 +135,7 @@ public class RecommendationService {
 
         // shared shelves: remember the most recent seed on each shelf to explain the pick
         Map<Long, Long> shelfSeed = new LinkedHashMap<>();
-        jdbc.query("select bc.book_id, bc.category_id from book_categories bc where bc.book_id in (" + marks(seedIds) + ")",
+        if (!seedIds.isEmpty()) jdbc.query("select bc.book_id, bc.category_id from book_categories bc where bc.book_id in (" + marks(seedIds) + ")",
                 rs -> {
                     shelfSeed.merge(rs.getLong(2), rs.getLong(1),
                             (a, b) -> seedIds.indexOf(a) <= seedIds.indexOf(b) ? a : b);

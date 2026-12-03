@@ -12,6 +12,7 @@ import { parseApiError } from '../../utils/errors'
 import { FORMAT_LABELS, formatPrice } from '../../utils/format'
 import { useLibraryIdsQuery } from '../library/libraryApi'
 import BookReviews from '../reviews/BookReviews'
+import BookSeries from '../series/BookSeries'
 import { useStack } from '../stack/useStack'
 import { useBookQuery, useRelatedBooksQuery } from './catalogApi'
 import { useRecentBooks, useTrackView } from './recentlyViewed'
@@ -92,6 +93,8 @@ function BookView({ book }) {
           </div>
 
           <BuyBox book={book} />
+
+          <BookSeries slug={book.slug} bookId={book.id} />
 
           {book.description && <Description text={book.description} />}
 

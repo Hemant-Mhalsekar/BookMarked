@@ -53,7 +53,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/books", "/api/books/**", "/api/categories", "/api/home", "/api/banners",
-                                "/api/discover/**").permitAll()
+                                "/api/discover/**", "/api/series/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/cart/preview").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/webhooks/razorpay").permitAll()
                         // signed, expiring links: the token in the path is the permission
