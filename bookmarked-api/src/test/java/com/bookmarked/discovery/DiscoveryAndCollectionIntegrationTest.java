@@ -35,6 +35,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -139,6 +140,52 @@ class DiscoveryAndCollectionIntegrationTest {
                 .andExpect(status().isUnauthorized());
         mvc.perform(bearer(admin, get("/api/admin/books/cover-candidates")).param("title", "x"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void series_keep_a_reading_order_and_suggest_the_next_book() throws Exception {
+        long first = storeBookId(storeBook("Lantern Tides One", isbn13(4701)));
+        long second = storeBookId(storeBook("Lantern Tides Two", isbn13(4702)));
+        long third = storeBookId(storeBook("Lantern Tides Three", isbn13(4703)));
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("name", "The Lantern Tides");
+        body.put("description", "A seaside trilogy.");
+        body.put("books", List.of(Map.of("bookId", first, "label", "1"), Map.of("bookId", second), Map.of("bookId", third)));
+        JsonNode created = json.readTree(mvc.perform(bearer(admin, post("/api/admin/series"))
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+        assertThat(created.get("slug").asText()).isEqualTo("the-lantern-tides");
+        assertThat(created.get("books")).hasSize(3);
+
+        // readers: the series page and "Book 2 of 3" on the book
+        mvc.perform(get("/api/series/the-lantern-tides")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.books.length()").value(3))
+                .andExpect(jsonPath("$.books[0].label").value("1"))
+                .andExpect(jsonPath("$.books[1].number").value(2))
+                .andExpect(jsonPath("$.books[2].book.title").value("Lantern Tides Three"));
+        String secondSlug = created.get("books").get(1).get("title").asText().toLowerCase().replace(' ', '-');
+        mvc.perform(get("/api/books/" + secondSlug + "/series")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("The Lantern Tides"))
+                .andExpect(jsonPath("$[0].number").value(2))
+                .andExpect(jsonPath("$[0].total").value(3));
+        mvc.perform(get("/api/series/nope")).andExpect(status().isNotFound());
+
+        // finishing the first book puts the second at the top of "Picked for you"
+        Reader r = reader();
+        add(r, Map.of("bookId", first, "status", "COMPLETED"), 201);
+        mvc.perform(as(r, get("/api/discover/for-you"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.personal").value(true))
+                .andExpect(jsonPath("$.picks[0].book.id").value(second))
+                .andExpect(jsonPath("$.picks[0].reason").value("Next in The Lantern Tides"));
+
+        // staff only; a book can't be in the same series twice
+        mvc.perform(as(r, get("/api/admin/series"))).andExpect(status().isForbidden());
+        body.put("books", List.of(Map.of("bookId", first), Map.of("bookId", first)));
+        mvc.perform(bearer(admin, put("/api/admin/series/" + created.get("id").asLong()))
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("DUPLICATE_BOOK"));
+        mvc.perform(bearer(admin, delete("/api/admin/series/" + created.get("id").asLong()))).andExpect(status().isNoContent());
+        mvc.perform(get("/api/series/the-lantern-tides")).andExpect(status().isNotFound());
     }
 
     @Test

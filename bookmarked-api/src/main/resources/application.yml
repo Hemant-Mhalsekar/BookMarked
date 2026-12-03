@@ -106,6 +106,10 @@ app:
     super-admin-name: ${SUPER_ADMIN_NAME:Super Admin}
     # Inserts ~16 sample books on an empty database (enabled in the dev profile)
     demo-catalog: ${SEED_DEMO_CATALOG:false}
+    # Adds 8 public-domain classics with their e-books (PDFs bundled in the app) if they're
+    # missing; runs in the background after start-up. On in prod; off in dev, because tests
+    # run with the dev profile (set SEED_CLASSICS=true to try it locally)
+    classics: ${SEED_CLASSICS:false}
   storage:
     # local = a private folder (dev, docker-compose); s3 = an S3-compatible bucket (Cloudflare R2 in production)
     type: ${STORAGE_TYPE:local}
@@ -174,6 +178,8 @@ management:
     mail:
       enabled: false
 app:
+  seed:
+    classics: ${SEED_CLASSICS:true}
   storage:
     type: ${STORAGE_TYPE:s3}
 springdoc:

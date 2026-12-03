@@ -11,6 +11,7 @@ const SECTIONS = [
   { to: '/admin/reviews', label: 'Reviews', permission: 'REVIEW_MODERATE' },
   { to: '/admin/books', label: 'Books', permission: 'BOOK_READ' },
   { to: '/admin/categories', label: 'Categories', permission: 'BOOK_READ' },
+  { to: '/admin/series', label: 'Series', permission: 'BOOK_READ' },
   { to: '/admin/inventory', label: 'Inventory', permission: 'BOOK_READ' },
   { to: '/admin/banners', label: 'Banners', permission: 'BANNER_MANAGE' },
   { to: '/admin/customers', label: 'Customers', permission: 'USER_MANAGE' },
