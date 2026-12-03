@@ -96,9 +96,11 @@ public class SeriesService {
                 where sb.book_id = ? order by s.name
                 """, rs -> {
             long seriesId = rs.getLong(1);
+            String name = rs.getString(2);
+            String slug = rs.getString(3);
             List<Entry> books = order(seriesId);
             books.stream().filter(e -> e.book().id().equals(bookId)).findFirst().ifPresent(e ->
-                    out.add(new Placement(rs.getString(2), rs.getString(3), e.number(), e.label(), books.size(), books)));
+                    out.add(new Placement(name, slug, e.number(), e.label(), books.size(), books)));
         }, bookId);
         return out;
     }
@@ -138,7 +140,12 @@ public class SeriesService {
         }, seriesId);
         List<Entry> out = new ArrayList<>();
         int n = 0;
-        for (BookCard card : catalog.byIds(ids)) {   // keeps the order, drops hidden books
+        List<BookCard> cards = new ArrayList<>();
+        for (int from = 0; from < ids.size(); from += CatalogService.MAX_BY_IDS) {
+            // keeps the order and drops hidden books; it takes a limited number at a time
+            cards.addAll(catalog.byIds(ids.subList(from, Math.min(ids.size(), from + CatalogService.MAX_BY_IDS))));
+        }
+        for (BookCard card : cards) {
             n++;
             out.add(new Entry(n, labels.get(card.id()), card));
         }
