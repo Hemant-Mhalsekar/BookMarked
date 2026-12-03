@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import BookCover from '../../components/BookCover'
 import { parseApiError } from '../../utils/errors'
 import { OWNERSHIP_LABELS, useRemoveLibraryItemMutation, useUpdateLibraryItemMutation } from './collectionApi'
+import ManualBookForm from './ManualBookForm'
 
 const PANEL_STATUSES = [
   { value: 'WANT_TO_READ', label: 'Want to read' },
@@ -22,6 +23,7 @@ export default function BookPanel({ item, onClose, onRemoved }) {
   const [remove, { isLoading: removing }] = useRemoveLibraryItemMutation()
   const [error, setError] = useState(null)
   const [celebrate, setCelebrate] = useState(false)
+  const [editing, setEditing] = useState(false)
   const [pct, setPct] = useState(item.progressPercent ?? 0)
   const [notes, setNotes] = useState(item.notes ?? '')
   const [noteState, setNoteState] = useState(null)
@@ -175,11 +177,15 @@ export default function BookPanel({ item, onClose, onRemoved }) {
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
         {w.storeSlug && <Link to={`/book/${w.storeSlug}`} className="link text-sm">See it in the shop</Link>}
+        {w.source === 'MANUAL' && (
+          <button type="button" onClick={() => setEditing(true)} className="link text-sm">Edit details</button>
+        )}
         <span className="flex-1" />
         <button type="button" onClick={drop} disabled={removing} className="px-1 py-2.5 text-[13px] text-coral-deep underline underline-offset-4">
           Take off my shelves
         </button>
       </div>
+      {editing && <ManualBookForm item={item} onClose={() => setEditing(false)} onDone={() => setEditing(false)} />}
     </div>
   )
 }

@@ -76,6 +76,53 @@ class WorkStore {
         return new Ids(workId, insertEdition(workId, bare, format));
     }
 
+    /** What a reader types for a book no catalogue knows. */
+    record Manual(String title, String subtitle, List<String> authors, Integer year, String publisher, Integer pages) {
+    }
+
+    /**
+     * A book typed in by a reader: a work only they can see (owner_user_id), never matched for
+     * anyone else, so it gets no ISBN. Publisher and pages go on an edition of its own.
+     */
+    Ids manualWork(long userId, Manual m) {
+        long workId = insertWork(m.title(), m.subtitle(), m.authors(), null, null, m.year(), "MANUAL",
+                java.util.UUID.randomUUID().toString(), null, userId);
+        return new Ids(workId, manualEdition(workId, m));
+    }
+
+    /** Changes a reader's own typed-in book; returns the edition id it now uses. */
+    Long updateManualWork(long workId, Long editionId, Manual m) {
+        jdbc.update("""
+                update works set title = ?, subtitle = ?, authors = ?, first_published_year = ?, updated_at = ?
+                where id = ? and source = 'MANUAL'
+                """, cut(m.title(), 255), cut(m.subtitle(), 255), cut(Authors.join(m.authors()), 500), m.year(),
+                Timestamp.from(clock.instant()), workId);
+        if (editionId != null) {
+            jdbc.update("update editions set title = ?, publisher = ?, page_count = ? where id = ? and work_id = ?",
+                    cut(m.title(), 255), cut(m.publisher(), 255), m.pages(), editionId, workId);
+            return editionId;
+        }
+        return manualEdition(workId, m);
+    }
+
+    /** Deletes a reader's typed-in book once nothing on their shelves uses it. */
+    void deleteManualWorkIfUnused(long workId, long userId) {
+        Integer used = jdbc.queryForObject("select count(*) from library_items where work_id = ?", Integer.class, workId);
+        if (used != null && used == 0) {
+            jdbc.update("delete from editions where work_id = ? and source = 'MANUAL'", workId);
+            jdbc.update("delete from works where id = ? and source = 'MANUAL' and owner_user_id = ?", workId, userId);
+        }
+    }
+
+    private Long manualEdition(long workId, Manual m) {
+        if (m.publisher() == null && m.pages() == null) {
+            return null;
+        }
+        ExternalBook bare = new ExternalBook("MANUAL", null, m.title(), null, List.of(), m.publisher(), null, null,
+                m.pages(), null, null, null, null, null, null);
+        return insertEdition(workId, bare);
+    }
+
     Optional<Ids> editionByIsbn(String isbn13) {
         return jdbc.query("select work_id, id from editions where isbn13 = ?",
                 (rs, i) -> new Ids(rs.getLong(1), rs.getLong(2)), isbn13).stream().findFirst();
@@ -90,6 +137,11 @@ class WorkStore {
 
     private long insertWork(String title, String subtitle, List<String> authors, String description, String cover,
                             Integer year, String source, String ref, Long bookId) {
+        return insertWork(title, subtitle, authors, description, cover, year, source, ref, bookId, null);
+    }
+
+    private long insertWork(String title, String subtitle, List<String> authors, String description, String cover,
+                            Integer year, String source, String ref, Long bookId, Long ownerUserId) {
         Timestamp now = Timestamp.from(clock.instant());
         GeneratedKeyHolder key = new GeneratedKeyHolder();
         try {
@@ -97,7 +149,7 @@ class WorkStore {
                 PreparedStatement ps = con.prepareStatement("""
                         insert into works (title, subtitle, authors, description, cover_url, first_published_year,
                                            source, source_ref, book_id, owner_user_id, created_at, updated_at)
-                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, null, ?, ?)
+                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """, Statement.RETURN_GENERATED_KEYS);
                 ps.setString(1, cut(title, 255));
                 ps.setString(2, cut(subtitle, 255));
@@ -108,8 +160,9 @@ class WorkStore {
                 ps.setString(7, source);
                 ps.setString(8, ref);
                 ps.setObject(9, bookId);
-                ps.setTimestamp(10, now);
+                ps.setObject(10, ownerUserId);
                 ps.setTimestamp(11, now);
+                ps.setTimestamp(12, now);
                 return ps;
             }, key);
             return key.getKey().longValue();

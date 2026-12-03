@@ -9,6 +9,7 @@ import com.bookmarked.discovery.DiscoveryService;
 import com.bookmarked.discovery.ExternalBook;
 import com.bookmarked.discovery.Isbns;
 import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -44,6 +45,16 @@ public class CollectionService {
     /** Exactly one of isbn, source+ref or bookId says which book. */
     public record AddItemRequest(@Size(max = 20) String isbn, @Size(max = 20) String source, @Size(max = 80) String ref,
                                  Long bookId, String status, String ownership, String via) {
+    }
+
+    /** A book no catalogue knows, typed in by the reader. Status and ownership as when adding any book. */
+    public record ManualBookRequest(@NotBlank(message = "Enter the title") @Size(max = 255) String title,
+                                    @Size(max = 255) String subtitle,
+                                    @Size(max = 10) List<@NotBlank @Size(max = 120) String> authors,
+                                    @Min(value = 1000, message = "Enter a year such as 1998") @Max(2100) Integer year,
+                                    @Size(max = 255) String publisher,
+                                    @Min(1) @Max(20000) Integer pages,
+                                    String status, String ownership) {
     }
 
     public record UpdateItemRequest(String status, String ownership, @Min(0) @Max(5) Integer rating,
@@ -248,10 +259,79 @@ public class CollectionService {
         jdbc.update("update library_items set is_new = false where user_id = ? and is_new", caller.id());
     }
 
+    /**
+     * Adds a book typed in by the reader. It's theirs alone (never shown or matched for anyone
+     * else). Typing the same title and authors again returns the book already on the shelves.
+     */
+    @Transactional
+    public AddResult addManual(AuthUser caller, ManualBookRequest req) {
+        CustomerOnly.require(caller);
+        WorkStore.Manual m = manual(req);
+        String ownership = req.ownership() == null ? "NONE" : enumValue(req.ownership(), OWNERSHIP, "INVALID_OWNERSHIP");
+        String status = req.status() == null
+                ? (ownership.equals("NONE") ? "WANT_TO_READ" : "UNREAD")
+                : enumValue(req.status(), STATUSES, "INVALID_STATUS");
+        Optional<Long> same = jdbc.queryForList("""
+                select li.id from library_items li join works w on w.id = li.work_id
+                where li.user_id = ? and w.source = 'MANUAL' and w.owner_user_id = ?
+                  and lower(w.title) = ? and coalesce(lower(w.authors), '') = ?
+                """, Long.class, caller.id(), caller.id(), m.title().toLowerCase(Locale.ROOT),
+                Optional.ofNullable(Authors.join(m.authors())).orElse("").toLowerCase(Locale.ROOT)).stream().findFirst();
+        if (same.isPresent()) {
+            return new AddResult(get(caller, same.get()), false);
+        }
+        WorkStore.Ids ids = works.manualWork(caller.id(), m);
+        Timestamp now = Timestamp.from(clock.instant());
+        jdbc.update("""
+                insert into library_items (user_id, work_id, edition_id, status, ownership, added_via, started_at,
+                                           finished_at, progress_percent, created_at, updated_at)
+                values (?, ?, ?, ?, ?, 'MANUAL', ?, ?, ?, ?, ?)
+                """, caller.id(), ids.workId(), ids.editionId(), status, ownership,
+                status.equals("READING") || status.equals("COMPLETED") ? now : null,
+                status.equals("COMPLETED") ? now : null,
+                status.equals("COMPLETED") ? 100 : null, now, now);
+        Long id = jdbc.queryForObject("select id from library_items where user_id = ? and work_id = ?", Long.class,
+                caller.id(), ids.workId());
+        return new AddResult(get(caller, id), true);
+    }
+
+    /** Fixes the details of a book the reader typed in (title, authors…). Other books' details come from their source. */
+    @Transactional
+    public Item updateManual(AuthUser caller, long id, ManualBookRequest req) {
+        get(caller, id);
+        List<Object[]> rows = jdbc.query("""
+                select w.id, li.edition_id, w.source, w.owner_user_id from library_items li join works w on w.id = li.work_id
+                where li.id = ? and li.user_id = ?
+                """, (rs, i) -> new Object[]{rs.getLong(1), rs.getObject(2), rs.getString(3), rs.getObject(4)}, id, caller.id());
+        Object[] row = rows.get(0);
+        Object owner = row[3];
+        if (!"MANUAL".equals(row[2]) || owner == null || ((Number) owner).longValue() != caller.id()) {
+            throw ApiException.conflict("NOT_EDITABLE", "Only books you typed in yourself can be edited.");
+        }
+        Long editionId = row[1] == null ? null : ((Number) row[1]).longValue();
+        Long edition = works.updateManualWork((Long) row[0], editionId, manual(req));
+        jdbc.update("update library_items set edition_id = ?, updated_at = ? where id = ?", edition,
+                Timestamp.from(clock.instant()), id);
+        return get(caller, id);
+    }
+
+    private static WorkStore.Manual manual(ManualBookRequest req) {
+        List<String> authors = req.authors() == null ? List.of()
+                : req.authors().stream().map(String::strip).filter(a -> !a.isEmpty()).distinct().toList();
+        return new WorkStore.Manual(req.title().strip().replaceAll("\\s+", " "), blank(req.subtitle()), authors,
+                req.year(), blank(req.publisher()), req.pages());
+    }
+
+    private static String blank(String s) {
+        return s == null || s.isBlank() ? null : s.strip();
+    }
+
     @Transactional
     public void remove(AuthUser caller, long id) {
         get(caller, id);
+        Long workId = jdbc.queryForObject("select work_id from library_items where id = ?", Long.class, id);
         jdbc.update("delete from library_items where id = ? and user_id = ?", id, caller.id());
+        works.deleteManualWorkIfUnused(workId, caller.id());   // a typed-in book goes with it
     }
 
     // ------------------------------------------------------------------

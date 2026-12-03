@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Spinner } from '../../components/ui'
 import { Results } from './DiscoverPage'
 
@@ -51,7 +52,10 @@ export default function CoverLookup({ cover, onAgain }) {
                        placeholder="Title and author" className="input flex-1" autoFocus={!q} />
                 <button type="submit" className="btn rounded-lg bg-ink px-5 text-paper-card hover:bg-black" disabled={text.trim().length < 2}>Search</button>
               </form>
-              <button type="button" onClick={onAgain} className="mt-3 text-sm font-medium text-coral-deep underline underline-offset-4">Try another photo</button>
+              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium">
+                <button type="button" onClick={onAgain} className="text-coral-deep underline underline-offset-4">Try another photo</button>
+                <Link to={`/library?add=manual&title=${encodeURIComponent(q)}`} className="text-ink underline underline-offset-4">None of these? Add it by hand</Link>
+              </div>
             </>
           )}
         </div>

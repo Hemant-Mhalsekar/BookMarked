@@ -67,6 +67,8 @@ class DiscoveryAndCollectionIntegrationTest {
     ObjectMapper json;
     @Autowired
     CategoryRepository categories;
+    @Autowired
+    org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     @MockitoBean
     OpenLibraryProvider openLibrary;
@@ -186,6 +188,67 @@ class DiscoveryAndCollectionIntegrationTest {
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("DUPLICATE_BOOK"));
         mvc.perform(bearer(admin, delete("/api/admin/series/" + created.get("id").asLong()))).andExpect(status().isNoContent());
         mvc.perform(get("/api/series/the-lantern-tides")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void readers_type_in_books_no_catalogue_knows_and_only_they_see_them() throws Exception {
+        Reader r = reader();
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("title", "  Grandmother's Recipe Book ");
+        body.put("authors", List.of("Kamala Rao"));
+        body.put("year", 1987);
+        body.put("publisher", "Printed at home");
+        body.put("pages", 96);
+        body.put("status", "READING");
+        body.put("ownership", "PHYSICAL");
+        JsonNode created = json.readTree(mvc.perform(as(r, post("/api/library/items/manual"))
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+        JsonNode item = created.get("item");
+        long id = item.get("id").asLong();
+        assertThat(item.get("work").get("title").asText()).isEqualTo("Grandmother's Recipe Book");
+        assertThat(item.get("work").get("source").asText()).isEqualTo("MANUAL");
+        assertThat(item.get("work").get("firstPublishedYear").asInt()).isEqualTo(1987);
+        assertThat(item.get("edition").get("publisher").asText()).isEqualTo("Printed at home");
+        assertThat(item.get("edition").get("pageCount").asInt()).isEqualTo(96);
+        assertThat(item.get("addedVia").asText()).isEqualTo("MANUAL");
+        assertThat(item.get("status").asText()).isEqualTo("READING");
+
+        // typing it again finds the one already there
+        body.put("title", "grandmother's recipe book");
+        mvc.perform(as(r, post("/api/library/items/manual")).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(body)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.created").value(false))
+                .andExpect(jsonPath("$.item.id").value(id));
+
+        // fixing the details
+        body.put("title", "Grandmother's Kitchen");
+        body.put("pages", 104);
+        mvc.perform(as(r, put("/api/library/items/" + id + "/book")).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(body)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.work.title").value("Grandmother's Kitchen"))
+                .andExpect(jsonPath("$.edition.pageCount").value(104));
+
+        // nobody else sees or edits it
+        Reader other = reader();
+        mvc.perform(as(other, get("/api/library/items/" + id))).andExpect(status().isNotFound());
+        mvc.perform(as(other, put("/api/library/items/" + id + "/book")).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(body))).andExpect(status().isNotFound());
+
+        // a title is needed, and books from a catalogue can't be rewritten
+        mvc.perform(as(r, post("/api/library/items/manual")).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("title", " ")))).andExpect(status().isBadRequest());
+        long storeId = storeBookId(storeBook("Manual Neighbour", isbn13(4801)));
+        long fromStore = add(r, Map.of("bookId", storeId), 201).get("item").get("id").asLong();
+        mvc.perform(as(r, put("/api/library/items/" + fromStore + "/book")).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(body)))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.error").value("NOT_EDITABLE"));
+
+        // removing it from the shelves deletes the typed-in book too
+        mvc.perform(as(r, delete("/api/library/items/" + id))).andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("select count(*) from works where source = 'MANUAL' and title = ?",
+                Integer.class, "Grandmother's Kitchen")).isZero();
     }
 
     @Test
