@@ -292,6 +292,7 @@ function NotFound({ error, onAgain }) {
       <p className="mt-2 text-sm text-muted">It may be very new or a local edition. Try searching by title instead.</p>
       <div className="mt-5 flex flex-wrap gap-2.5">
         <Link to="/discover" className="btn-primary">Search by title</Link>
+        <Link to="/library?add=manual" className="btn-secondary">Add it by hand</Link>
         <button type="button" onClick={onAgain} className="btn-secondary">Try another</button>
       </div>
     </div>

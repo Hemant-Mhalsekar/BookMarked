@@ -5,6 +5,7 @@ import { Alert, Spinner } from '../../components/ui'
 import { coverColours } from '../../utils/coverColours'
 import { parseApiError } from '../../utils/errors'
 import BookPanel from './BookPanel'
+import ManualBookForm from './ManualBookForm'
 import { OWNERSHIP_LABELS, STATUS_LABELS, useLibraryItemsQuery, useMarkLibrarySeenMutation } from './collectionApi'
 import { finishedIn, readGoal, saveGoal } from './readingGoal'
 
@@ -43,6 +44,8 @@ export default function MyBooks() {
   const [selectedId, setSelectedId] = useState(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [goal, setGoal] = useState(readGoal)
+  // "type it in" form, also opened from Discover and Scan with ?add=manual&title=…
+  const manualOpen = params.get('add') === 'manual'
   const { data: items, isLoading, error } = useLibraryItemsQuery({})
 
   const set = (patch) => {
@@ -80,7 +83,12 @@ export default function MyBooks() {
 
   if (isLoading) return <p className="mt-10 flex items-center gap-2 text-muted"><Spinner /> Loading your shelves…</p>
   if (error) return <Alert type="error">{parseApiError(error).message}</Alert>
-  if (!items?.length) return <EmptyShelves />
+  const openManual = () => set({ add: 'manual' })
+  const manualForm = manualOpen && (
+    <ManualBookForm initialTitle={params.get('title') ?? ''} onClose={() => set({ add: null, title: null })}
+                    onDone={(item) => { set({ add: null, title: null }); setSelectedId(item.id); setSheetOpen(true) }} />
+  )
+  if (!items?.length) return <><EmptyShelves onTypeIn={openManual} />{manualForm}</>
 
   const year = new Date().getFullYear()
   const finished = finishedIn(items, year)
@@ -125,6 +133,7 @@ export default function MyBooks() {
           ))}
         </div>
         <span className="flex-1" />
+        <button type="button" onClick={openManual} className="btn-secondary">Type one in</button>
         <Link to="/discover/scan" className="btn bg-coral-deep text-paper-card hover:bg-[#8a2f15]">+ Add a book</Link>
       </div>
       <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="group" aria-label="Which copies">
@@ -178,6 +187,7 @@ export default function MyBooks() {
           </div>
         </div>
       )}
+      {manualForm}
     </div>
   )
 }
@@ -328,7 +338,7 @@ function FinishedPile({ items, year }) {
   )
 }
 
-function EmptyShelves() {
+function EmptyShelves({ onTypeIn }) {
   return (
     <div className="overflow-hidden rounded-xl border border-line bg-paper-card text-center">
       <div className="px-6 pb-8 pt-12">
@@ -341,6 +351,7 @@ function EmptyShelves() {
         <div className="mt-6 flex flex-wrap justify-center gap-2.5">
           <Link to="/discover/scan" className="btn-primary">Scan a barcode</Link>
           <Link to="/discover" className="btn-secondary">Find a book</Link>
+          <button type="button" onClick={onTypeIn} className="btn-secondary">Type one in</button>
         </div>
       </div>
       <div className="mx-auto flex h-24 max-w-sm items-end justify-center gap-1.5 px-6" aria-hidden="true">

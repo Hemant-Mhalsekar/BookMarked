@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -58,6 +59,21 @@ public class CollectionController {
                                                            @Valid @RequestBody CollectionService.AddItemRequest req) {
         CollectionService.AddResult result = collection.add(caller, req);
         return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result);
+    }
+
+    @Operation(summary = "Add a book no catalogue knows by typing its details (only you can see it)")
+    @PostMapping("/manual")
+    public ResponseEntity<CollectionService.AddResult> addManual(@AuthenticationPrincipal AuthUser caller,
+                                                                 @Valid @RequestBody CollectionService.ManualBookRequest req) {
+        CollectionService.AddResult result = collection.addManual(caller, req);
+        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result);
+    }
+
+    @Operation(summary = "Fix the details of a book you typed in")
+    @PutMapping("/{id}/book")
+    public CollectionService.Item updateManual(@AuthenticationPrincipal AuthUser caller, @PathVariable long id,
+                                               @Valid @RequestBody CollectionService.ManualBookRequest req) {
+        return collection.updateManual(caller, id, req);
     }
 
     @Operation(summary = "Clear the \"new book added\" marks on your shelves")

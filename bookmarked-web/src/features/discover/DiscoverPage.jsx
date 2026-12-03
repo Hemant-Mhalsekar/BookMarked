@@ -88,6 +88,7 @@ export function Results({ q, field }) {
         <div className="rounded-xl border-2 border-dashed border-line bg-paper-card px-6 py-10 text-center">
           <p className="font-serif text-xl">No books matched &ldquo;{q}&rdquo;.</p>
           <p className="mt-2 text-sm text-muted">Check the spelling, search by author instead, or try the ISBN from the back cover.</p>
+          <Link to={`/library?add=manual&title=${encodeURIComponent(q)}`} className="btn-secondary mt-5">Add it by hand</Link>
         </div>
       )}
 
