@@ -1,6 +1,7 @@
 import { useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
 import Can from '../components/Can'
+import ConnectionCheck from '../features/admin/ConnectionCheck'
 import { useAdminOrdersQuery, useRefundsQuery, useReturnsQuery } from '../features/admin/orders/adminOrdersApi'
 import { selectUser } from '../features/auth/authSlice'
 
@@ -66,10 +67,12 @@ export default function AdminHomePage() {
           ))}
         </div>
         <Can permission="STAFF_MANAGE">
-          <p className="mt-4 text-sm text-slate-600">You can invite staff (coming in Step 10).</p>
+          <p className="mt-4 text-sm text-slate-600">
+            Invite and manage staff on the <Link to="/admin/staff" className="font-medium text-brand-700 underline underline-offset-4">Staff</Link> page.
+          </p>
         </Can>
       </div>
-      <p className="text-sm text-slate-500">Inventory, reviews and the rest of the admin panel arrive in later steps.</p>
+      <ConnectionCheck />
     </div>
   )
 }

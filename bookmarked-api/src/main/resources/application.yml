@@ -50,7 +50,8 @@ spring:
 
 server:
   port: ${PORT:8080}
-  forward-headers-strategy: framework
+  # none: ClientIpConfig resolves the client IP itself, then registers Spring's ForwardedHeaderFilter
+  forward-headers-strategy: none
   error:
     include-stacktrace: never
     include-message: never
@@ -79,6 +80,11 @@ springdoc:
 # BookMarked business + security settings
 # ---------------------------------------------------------------
 app:
+  # Who is calling: see ClientIpConfig. trusted-hops = which X-Forwarded-For entry, counted from
+  # the right, is the client (0 = the first entry, as before); cloudflare = trust CF-Connecting-IP
+  client-ip:
+    trusted-hops: ${CLIENT_IP_TRUSTED_HOPS:0}
+    cloudflare: ${CLIENT_IP_CLOUDFLARE:false}
   frontend-url: ${FRONTEND_URL:http://localhost:5173}
   mail-from: ${MAIL_FROM:BookMarked <no-reply@bookmarked.local>}
   jwt:
@@ -178,6 +184,9 @@ management:
     mail:
       enabled: false
 app:
+  client-ip:
+    # Render appears to sit behind Cloudflare, which sets CF-Connecting-IP itself; confirm on Admin > Dashboard > "Connection check"
+    cloudflare: ${CLIENT_IP_CLOUDFLARE:true}
   seed:
     classics: ${SEED_CLASSICS:true}
   storage:

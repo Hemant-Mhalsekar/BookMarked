@@ -13,7 +13,8 @@ services:
       paths:
         - bookmarked-api/**
     healthCheckPath: /actuator/health
-    autoDeploy: true
+    # deploy a commit on main only after its GitHub Actions checks (CI) pass
+    autoDeployTrigger: checksPass
     envVars:
       # prod + tidb: the free TiDB Cloud database. Use just "prod" with a real MySQL server.
       - key: SPRING_PROFILES_ACTIVE

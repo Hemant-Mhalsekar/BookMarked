@@ -177,6 +177,74 @@ class TiDbCompatibilityIntegrationTest {
                 .andExpect(jsonPath("$.reading").value(1)).andExpect(jsonPath("$.physical").value(1));
     }
 
+    /**
+     * TiDB parses CHECK constraints but doesn't enforce them by default, so the rules in V1
+     * (selling price <= MRP, stock >= 0, cart quantity 1-10, rating 1-5) must hold in the app.
+     * Also runs the series query with its correlated subquery (V14) on TiDB.
+     */
+    @Test
+    void rules_the_database_would_check_hold_in_the_app_on_tidb() throws Exception {
+        String admin = login("admin@tidb.test", "Admin@12345");
+        long fiction = categories.findBySlug("fiction").orElseThrow().getId();
+        java.util.function.BiFunction<String, Map<String, Object>, Map<String, Object>> bookOf = (title, variant) -> {
+            Map<String, Object> book = new LinkedHashMap<>();
+            book.put("title", title);
+            book.put("authors", List.of("Mira Castellan"));
+            book.put("categoryIds", List.of(fiction));
+            book.put("variants", List.of(variant));
+            return book;
+        };
+        Map<String, Object> v = new LinkedHashMap<>();
+        v.put("format", "PAPERBACK");
+        v.put("isbn", "9780306406164");
+        v.put("mrp", "300");
+        v.put("sellingPrice", "350");
+        v.put("stock", 2);
+        mvc.perform(bearer(admin, post("/api/admin/books")).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(bookOf.apply("Above The Mrp", v))))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("PRICE_ABOVE_MRP"));
+        v.put("sellingPrice", "250");
+        v.put("stock", -1);
+        mvc.perform(bearer(admin, post("/api/admin/books")).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(bookOf.apply("Below Zero", v))))
+                .andExpect(status().isBadRequest());
+
+        v.put("stock", 50);   // not "low stock", so the other test's inventory list is unchanged
+        JsonNode first = json.readTree(mvc.perform(bearer(admin, post("/api/admin/books")).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(bookOf.apply("Tide Tables One", v))))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+        long variant = first.get("variants").get(0).get("id").asLong();
+        mvc.perform(bearer(admin, post("/api/admin/inventory/" + variant + "/adjust")).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("reason", "ADJUSTMENT", "quantity", -60, "note", "Water damage"))))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.error").value("STOCK_NEGATIVE"));
+        assertThat(jdbc.queryForObject("select stock from book_variants where id = ?", Integer.class, variant)).isEqualTo(50);
+
+        // series: the reading order and "Book 2 of 2" on TiDB
+        v.put("isbn", "9780306406171");
+        JsonNode second = json.readTree(mvc.perform(bearer(admin, post("/api/admin/books")).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(bookOf.apply("Tide Tables Two", v))))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+        mvc.perform(bearer(admin, post("/api/admin/series")).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("name", "Tide Tables", "books", List.of(
+                                Map.of("bookId", first.get("id").asLong()), Map.of("bookId", second.get("id").asLong()))))))
+                .andExpect(status().isCreated());
+        mvc.perform(get("/api/books/" + second.get("slug").asText() + "/series")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].number").value(2)).andExpect(jsonPath("$[0].total").value(2));
+
+        // finishing book one suggests book two (the "next in series" subquery)
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("fullName", "Tide Reader", "email", "tides@tidb.test",
+                                "phone", "9876500002", "password", "Str0ng@Pass"))))
+                .andExpect(status().isCreated());
+        String reader = login("tides@tidb.test", "Str0ng@Pass");
+        mvc.perform(bearer(reader, post("/api/library/items")).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("bookId", first.get("id").asLong(), "status", "COMPLETED"))))
+                .andExpect(status().isCreated());
+        mvc.perform(bearer(reader, get("/api/discover/for-you"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.picks[0].book.id").value(second.get("id").asLong()))
+                .andExpect(jsonPath("$.picks[0].reason").value("Next in Tide Tables"));
+    }
+
     private static MockHttpServletRequestBuilder bearer(String token, MockHttpServletRequestBuilder b) {
         return b.header("Authorization", "Bearer " + token);
     }
