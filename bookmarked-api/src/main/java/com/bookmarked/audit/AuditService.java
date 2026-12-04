@@ -2,8 +2,8 @@ package com.bookmarked.audit;
 
 import com.bookmarked.common.ApiException;
 import com.bookmarked.common.PageResponse;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -141,7 +141,7 @@ public class AuditService {
         }
         try {
             return json.writeValueAsString(value);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return "\"(unserialisable)\"";
         }
     }
