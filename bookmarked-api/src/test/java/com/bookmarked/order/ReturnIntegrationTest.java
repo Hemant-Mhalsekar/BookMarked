@@ -253,7 +253,7 @@ class ReturnIntegrationTest {
 
         JsonNode queue = json.readTree(mvc.perform(asAdmin(get("/api/admin/returns")).param("status", "REJECTED"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
-        assertThat(queue.get("content").findValuesAsText("orderNumber")).contains(number);
+        assertThat(queue.get("content").findValuesAsString("orderNumber")).contains(number);
     }
 
     @Test

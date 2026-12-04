@@ -256,14 +256,14 @@ class ReviewIntegrationTest {
         assertThat(waiting.get("waiting").get(0).get("slug").asText()).isEqualTo(slug);
         JsonNode overview = fetch(c, "/api/account/overview");
         assertThat(overview.get("stats").get("orders").asInt()).isEqualTo(1);
-        assertThat(overview.get("pending").findValuesAsText("type")).contains("REVIEW");
+        assertThat(overview.get("pending").findValuesAsString("type")).contains("REVIEW");
         assertThat(overview.get("recentOrders").get(0).get("orderNumber").asText()).isEqualTo(number);
 
         writeReview(c, slug, 5, "Arrived quickly and reads beautifully.", 201, null);
         JsonNode after = fetch(c, "/api/account/reviews");
         assertThat(after.get("reviews")).hasSize(1);
         assertThat(after.get("waiting")).isEmpty();
-        assertThat(fetch(c, "/api/account/overview").get("pending").findValuesAsText("type")).doesNotContain("REVIEW");
+        assertThat(fetch(c, "/api/account/overview").get("pending").findValuesAsString("type")).doesNotContain("REVIEW");
         mvc.perform(asAdmin(get("/api/account/overview"))).andExpect(status().isForbidden());
     }
 

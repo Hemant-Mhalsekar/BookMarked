@@ -99,7 +99,7 @@ class IdentityAndInventoryIntegrationTest {
 
         JsonNode low = json.readTree(mvc.perform(bearer(admin, get("/api/admin/inventory")).param("filter", "LOW"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
-        assertThat(low.get("rows").get("content").findValuesAsText("variantId")).contains(String.valueOf(variant));
+        assertThat(low.get("rows").get("content").findValuesAsString("variantId")).contains(String.valueOf(variant));
         assertThat(low.get("lowCount").asInt()).isGreaterThanOrEqualTo(1);
 
         mvc.perform(adjust(variant, "RESTOCK", 20, null)).andExpect(status().isOk())
@@ -123,7 +123,7 @@ class IdentityAndInventoryIntegrationTest {
         assertThat(newest.get("reason").asText()).isEqualTo("ADJUSTMENT");
         assertThat(newest.get("note").asText()).isEqualTo("Water damaged");
         assertThat(newest.get("by").asText()).isNotBlank();
-        int total = ledger.get("content").findValuesAsText("change").stream().mapToInt(Integer::parseInt).sum();
+        int total = ledger.get("content").findValuesAsString("change").stream().mapToInt(Integer::parseInt).sum();
         assertThat(total).isEqualTo(21);   // initial 3 + 20 - 2
 
         // two changes with before/after stock, and the four refused attempts logged too

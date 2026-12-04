@@ -216,7 +216,7 @@ class PeopleAdminIntegrationTest {
         mvc.perform(bearer(again, get("/api/account/me"))).andExpect(status().isUnauthorized());
         JsonNode blocked = json.readTree(mvc.perform(bearer(admin, get("/api/admin/customers")).param("status", "BLOCKED"))
                 .andReturn().getResponse().getContentAsString());
-        assertThat(blocked.get("content").findValuesAsText("email")).contains(email);
+        assertThat(blocked.get("content").findValuesAsString("email")).contains(email);
         mvc.perform(bearer(admin, post("/api/admin/customers/" + id + "/unblock"))).andExpect(status().isOk());
         // blocking ended every session, so a fresh login is needed after unblocking
         String fresh = login(email, PASSWORD);

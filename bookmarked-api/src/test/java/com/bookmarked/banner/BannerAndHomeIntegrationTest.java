@@ -95,9 +95,9 @@ class BannerAndHomeIntegrationTest {
 
         JsonNode live = json.readTree(mvc.perform(get("/api/banners")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString());
-        assertThat(live.findValuesAsText("id")).containsExactly(String.valueOf(first), String.valueOf(second));
+        assertThat(live.findValuesAsString("id")).containsExactly(String.valueOf(first), String.valueOf(second));
         assertThat(json.readTree(mvc.perform(bearer(admin, get("/api/admin/banners"))).andReturn().getResponse()
-                .getContentAsString()).findValuesAsText("id")).hasSize(4);
+                .getContentAsString()).findValuesAsString("id")).hasSize(4);
 
         // turning the hidden one on puts it first (order 0); deleting removes it
         mvc.perform(banner(admin, put("/api/admin/banners/" + hidden), "https://cdn.example.com/hidden.jpg", null,
@@ -128,7 +128,7 @@ class BannerAndHomeIntegrationTest {
         }
         assertThat(home.get("bestSellers").get(0).get("title").asText()).isEqualTo("Home Popular");
         assertThat(home.get("bestSellers")).hasSize(1);
-        assertThat(home.get("newArrivals").findValuesAsText("title")).contains("Home Popular", "Home Quiet");
+        assertThat(home.get("newArrivals").findValuesAsString("title")).contains("Home Popular", "Home Quiet");
     }
 
     @Test

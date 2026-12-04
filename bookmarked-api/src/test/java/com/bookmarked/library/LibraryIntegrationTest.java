@@ -39,6 +39,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.mysql.MySQLContainer;
@@ -670,11 +671,12 @@ class LibraryIntegrationTest {
         return new Customer(id, email, login(email, "Str0ng@Pass"));
     }
 
-    private MockHttpServletRequestBuilder asAdmin(MockHttpServletRequestBuilder b) {
+    // generic: plain requests and multipart uploads are separate builder types since Spring Framework 7
+    private <B extends AbstractMockHttpServletRequestBuilder<B>> B asAdmin(B b) {
         return b.header("Authorization", "Bearer " + admin);
     }
 
-    private static MockHttpServletRequestBuilder as(Customer c, MockHttpServletRequestBuilder b) {
+    private static <B extends AbstractMockHttpServletRequestBuilder<B>> B as(Customer c, B b) {
         return b.header("Authorization", "Bearer " + c.token());
     }
 
