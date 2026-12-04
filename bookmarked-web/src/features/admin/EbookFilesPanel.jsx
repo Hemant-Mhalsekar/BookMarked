@@ -86,7 +86,7 @@ export default function EbookFilesPanel({ variantId, canWrite }) {
             </>
           )}
           {info?.hasSample && (
-            <Link to={`/read-sample/${variantId}`} target="_blank" className="link text-sm">Preview sample</Link>
+            <Link to={`/read-sample/${variantId}`} target="_blank" rel="noopener noreferrer" className="link text-sm">Preview sample</Link>
           )}
         </div>
       )}

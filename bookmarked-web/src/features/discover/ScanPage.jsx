@@ -43,6 +43,11 @@ export default function ScanPage() {
   // a cover photo being read: { phase, progress, preview, query }
   const [cover, setCover] = useState(null)
   const fileRef = useRef(null)
+  // photos are shown from object URLs; let go of each one once it's no longer on screen
+  const preview = cover?.preview
+  useEffect(() => () => {
+    if (preview?.startsWith('blob:')) URL.revokeObjectURL(preview)
+  }, [preview])
   const [lookup, result] = useLazyIsbnLookupQuery()
   const videoRef = useRef(null)
   const streamRef = useRef(null)
@@ -112,7 +117,10 @@ export default function ScanPage() {
     const url = URL.createObjectURL(file)
     const img = new Image()
     img.onload = () => readFrom(img, url)
-    img.onerror = () => setCover({ phase: 'failed', preview: null, query: '' })
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+      setCover({ phase: 'failed', preview: null, query: '' })
+    }
     img.src = url
   }
 
