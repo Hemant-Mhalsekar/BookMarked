@@ -98,8 +98,13 @@ export default function OrderDetailPage({ success = false }) {
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
       {success && confirmed && (
-        <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-6 text-center">
-          <p className="text-3xl text-emerald-700" aria-hidden="true">✓</p>
+        <div className="relative mb-6 animate-rise-sm rounded-xl border border-emerald-200 bg-emerald-50 p-6 text-center">
+          <Confetti />
+          <svg viewBox="0 0 52 52" className="mx-auto h-12 w-12 animate-pop text-emerald-700" aria-hidden="true">
+            <circle cx="26" cy="26" r="23" fill="none" stroke="currentColor" strokeWidth="3" opacity=".25" />
+            <path d="M15 27l7 7 15-16" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"
+                  strokeDasharray="40" className="animate-draw" style={{ '--len': 40 }} />
+          </svg>
           <h1 className="mt-1 text-3xl font-medium text-emerald-900">Thank you! Your order is confirmed.</h1>
           <p className="mt-1 text-sm text-emerald-800">
             {hasPhysical && 'We’ll email you when it ships. '}
@@ -231,6 +236,25 @@ export default function OrderDetailPage({ success = false }) {
           )}
         </aside>
       </div>
+    </div>
+  )
+}
+
+const CONFETTI = ['#E3A92B', '#C2562F', '#2F4A3A', '#8FA98A', '#7A4B6A']
+
+/** A one-off burst of paper bits from the top of the thank-you card. */
+function Confetti() {
+  const bits = Array.from({ length: 18 }, (_, i) => {
+    const angle = (Math.PI * (i + 0.5)) / 18
+    const reach = 70 + (i % 4) * 22
+    return { bg: CONFETTI[i % CONFETTI.length], dx: Math.round(-Math.cos(angle) * reach * 1.6), dy: Math.round(-Math.sin(angle) * reach) }
+  })
+  return (
+    <div className="pointer-events-none absolute left-1/2 top-10" aria-hidden="true">
+      {bits.map((b, i) => (
+        <span key={i} className="absolute h-2 w-2.5 animate-burst rounded-sm"
+              style={{ background: b.bg, '--dx': `${b.dx}px`, '--dy': `${b.dy}px`, animationDelay: `${(i % 3) * 60}ms` }} />
+      ))}
     </div>
   )
 }

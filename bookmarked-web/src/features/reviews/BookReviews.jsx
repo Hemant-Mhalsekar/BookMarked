@@ -224,7 +224,7 @@ export function ReviewForm({ slug, existing, onDone }) {
         {[1, 2, 3, 4, 5].map((i) => (
           <button key={i} type="button" role="radio" aria-checked={rating === i} aria-label={`${i} star${i > 1 ? 's' : ''}`}
                   onMouseEnter={() => setHover(i)} onClick={() => setRating(i)}
-                  className={`text-2xl leading-none ${(hover || rating) >= i ? 'text-amber-500' : 'text-slate-300'}`}>★</button>
+                  className={`text-2xl leading-none transition-transform duration-150 hover:scale-125 active:scale-90 ${(hover || rating) >= i ? 'text-amber-500' : 'text-slate-300'}`}>★</button>
         ))}
       </div>
       {errors.rating && <p className="text-xs text-red-600">{errors.rating}</p>}

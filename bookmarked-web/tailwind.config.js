@@ -94,6 +94,17 @@ export default {
         menu: { from: { transform: 'translateY(-6px) scale(.97)', opacity: '0' }, to: { transform: 'none', opacity: '1' } },
         sheet: { from: { transform: 'translateX(100%)' }, to: { transform: 'none' } },
         'sheet-up': { from: { transform: 'translateY(24px)', opacity: '0' }, to: { transform: 'none', opacity: '1' } },
+        bump: { '0%': { transform: 'scale(1)' }, '40%': { transform: 'scale(1.45)' }, '100%': { transform: 'scale(1)' } },
+        ring: {
+          '0%,100%': { transform: 'rotate(0)' },
+          '15%': { transform: 'rotate(14deg)' }, '30%': { transform: 'rotate(-12deg)' },
+          '45%': { transform: 'rotate(8deg)' }, '60%': { transform: 'rotate(-5deg)' }, '75%': { transform: 'rotate(2deg)' },
+        },
+        'cover-in': {
+          from: { transform: 'translateY(18px) rotate(-4deg) scale(.96)', opacity: '0' },
+          to: { transform: 'none', opacity: '1' },
+        },
+        draw: { from: { strokeDashoffset: 'var(--len, 60)' }, to: { strokeDashoffset: '0' } },
         shimmer: { from: { backgroundPosition: '100% 0' }, to: { backgroundPosition: '0 0' } },
         toast: {
           '0%': { transform: 'translateY(30px)', opacity: '0' },
@@ -118,6 +129,10 @@ export default {
         sheet: 'sheet .3s cubic-bezier(.2,.8,.2,1) both',
         'sheet-up': 'sheet-up .3s cubic-bezier(.2,.8,.2,1) both',
         shimmer: 'shimmer 1.6s linear infinite',
+        bump: 'bump .45s cubic-bezier(.3,1.6,.5,1) both',
+        ring: 'ring .9s ease-in-out both',
+        'cover-in': 'cover-in .6s cubic-bezier(.2,.8,.2,1) both',
+        draw: 'draw .6s .2s ease-out both',
       },
     },
   },

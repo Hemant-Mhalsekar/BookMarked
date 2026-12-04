@@ -290,14 +290,20 @@ function CoverTile({ item, selected, onChoose }) {
 const CIRCUMFERENCE = 2 * Math.PI * 50
 
 function GoalRing({ done, goal, year, onChange }) {
-  const offset = CIRCUMFERENCE * (1 - Math.min(1, done / goal))
+  // start empty and fill on the next frame, so the ring sweeps round when the page opens
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setShown(true))
+    return () => cancelAnimationFrame(id)
+  }, [])
+  const offset = CIRCUMFERENCE * (1 - (shown ? Math.min(1, done / goal) : 0))
   return (
     <div className="flex flex-[0_1_360px] items-center gap-5 rounded-xl bg-forest p-5 text-paper-card">
       <svg viewBox="0 0 120 120" className="h-24 w-24 shrink-0" role="img" aria-label={`${done} of ${goal} books read in ${year}`}>
         <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.15)" strokeWidth="12" />
         <circle cx="60" cy="60" r="50" fill="none" stroke="#E3A92B" strokeWidth="12" strokeLinecap="round"
                 strokeDasharray={CIRCUMFERENCE} strokeDashoffset={offset} transform="rotate(-90 60 60)"
-                className="transition-[stroke-dashoffset] duration-700" />
+                className="transition-[stroke-dashoffset] duration-1000 ease-out" />
         <text x="60" y="60" textAnchor="middle" className="fill-paper-card font-serif text-[30px]">{done}</text>
         <text x="60" y="80" textAnchor="middle" className="fill-[#D7DDD0] text-[12px]">of {goal}</text>
       </svg>
