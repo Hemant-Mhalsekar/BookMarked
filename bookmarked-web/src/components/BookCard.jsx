@@ -26,7 +26,7 @@ export default function BookCard({ book }) {
       </div>
       <Link to={`/book/${book.slug}`} className="flex flex-col gap-3 focus-visible:outline-none">
         <div className={`relative ${out ? 'opacity-60' : ''}`}>
-          <div className="rounded-[3px_6px_6px_3px] transition duration-300 ease-editorial group-hover:-translate-y-2 group-hover:-rotate-1 group-hover:shadow-lift group-focus-visible:ring-2 group-focus-visible:ring-coral">
+          <div className="shine rounded-[3px_6px_6px_3px] transition duration-300 ease-editorial group-hover:-translate-y-2 group-hover:-rotate-1 group-hover:shadow-lift group-focus-visible:ring-2 group-focus-visible:ring-coral">
             <BookCover title={book.title} author={author} src={book.coverImageUrl} />
           </div>
           {book.discountPercent > 0 && (

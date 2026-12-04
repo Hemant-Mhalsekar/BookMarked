@@ -92,7 +92,7 @@ export default function Navbar() {
               <StackIcon />
               <span className="hidden xl:inline">{BRAND.cart}</span>
               {stack.count > 0 && (
-                <span className="absolute right-0 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-mustard px-1 text-[10px] font-semibold text-mustard-ink xl:static xl:h-5 xl:min-w-5">
+                <span key={stack.count} className="absolute right-0 top-1 flex h-4 min-w-4 animate-bump items-center justify-center rounded-full bg-mustard px-1 text-[10px] font-semibold text-mustard-ink xl:static xl:h-5 xl:min-w-5">
                   {stack.count}
                 </span>
               )}

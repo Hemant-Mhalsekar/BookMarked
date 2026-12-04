@@ -8,6 +8,7 @@ import { coverColours } from '../utils/coverColours'
  */
 export default function BookCover({ title, src, className = '', compact = false }) {
   const [failed, setFailed] = useState(false)
+  const [loaded, setLoaded] = useState(false)
   const shape = 'aspect-[2/3] w-full rounded-[3px_6px_6px_3px] shadow-cover'
   if (src && !failed) {
     return (
@@ -16,7 +17,8 @@ export default function BookCover({ title, src, className = '', compact = false 
         alt={`Cover of ${title}`}
         loading="lazy"
         onError={() => setFailed(true)}
-        className={`${shape} bg-paper-low object-cover ${className}`}
+        onLoad={() => setLoaded(true)}
+        className={`${shape} bg-paper-low object-cover transition-opacity duration-500 ${loaded ? 'opacity-100' : 'opacity-0'} ${className}`}
       />
     )
   }

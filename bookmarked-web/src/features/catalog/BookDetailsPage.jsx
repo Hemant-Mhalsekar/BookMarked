@@ -68,11 +68,11 @@ function BookView({ book }) {
       </nav>
 
       <div className="mt-6 grid grid-cols-1 gap-10 md:grid-cols-[280px_1fr]">
-        <div className="mx-auto w-56 md:w-full">
+        <div className="mx-auto w-56 animate-cover-in md:w-full">
           <BookCover title={book.title} author={authors} src={book.coverImageUrl} className="shadow-md" />
         </div>
 
-        <div>
+        <div className="stagger">
           <h1 className="text-3xl font-medium tracking-tight">{book.title}</h1>
           <p className="mt-1 text-slate-600">
             by{' '}
