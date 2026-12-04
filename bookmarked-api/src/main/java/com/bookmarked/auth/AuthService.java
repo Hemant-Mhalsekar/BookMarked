@@ -157,7 +157,7 @@ public class AuthService {
         }
         User user = found.get();
 
-        if (user.isLocked(now)) {
+        if (user.isLocked(now) && !user.isDemo()) {
             record(user.getId(), client, false);
             long minutes = Math.max(1, java.time.Duration.between(now, user.getLockedUntil()).toMinutes() + 1);
             throw new ApiException(HttpStatus.LOCKED, "ACCOUNT_LOCKED",
@@ -166,6 +166,11 @@ public class AuthService {
         }
 
         if (!passwordEncoder.matches(password, user.getPasswordHash())) {
+            if (user.isDemo()) {
+                // its password is public, so locking it would only let anyone shut the demo for everyone
+                record(user.getId(), client, false);
+                throw invalidCredentials();
+            }
             int attempts = user.getFailedLoginAttempts() + 1;
             if (attempts >= security.maxFailedLogins()) {
                 user.setFailedLoginAttempts(0);

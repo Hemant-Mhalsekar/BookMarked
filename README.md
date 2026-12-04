@@ -15,7 +15,35 @@ every book you own (bought here or not), and a Book Finder that shows every *leg
 
 > The API runs on Render's free plan. If it has been idle, the first request can take about a minute while it wakes up.
 
+### Try the demo
+
+No sign-up needed: on the [login page](https://bookmarked-bookstore.vercel.app/login), pick **Demo reader** (shop,
+read, fill the shelves) or **Demo admin** (a read-only look at the admin panel). They're shared accounts, so the server
+refuses any change to their password, email or profile, never locks them, hides other visitors' devices, and clears
+demo orders every evening. The demo admin sees no customer data.
+
 In the app, **Bookmarks** is the wishlist, **Your Stack** is the cart and **My Library** is your shelves and e-books.
+
+![The home page](docs/screenshots/home.png)
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/my-library.png" alt="My Library shelves"><br><sub><b>My Library</b>: shelves for every book you own or want</sub></td>
+    <td width="50%"><img src="docs/screenshots/reader.png" alt="The flip-book e-book reader"><br><sub><b>The reader</b>: a two-page spread you turn like paper</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/book-finder.png" alt="Book Finder"><br><sub><b>Book Finder</b>: every legal way to read a book</sub></td>
+    <td><img src="docs/screenshots/book.png" alt="A book page"><br><sub><b>A book page</b>: formats, price, free sample</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/admin-series.png" alt="Admin: series editor"><br><sub><b>Admin</b>: series and reading orders</sub></td>
+    <td><img src="docs/screenshots/demo-login.png" alt="Login with demo accounts"><br><sub><b>Try the demo</b> from the login page</sub></td>
+  </tr>
+</table>
+
+<p align="center"><img src="docs/screenshots/home-phone.png" alt="The home page on a phone" width="300"><br><sub>Designed for phones too</sub></p>
+
+<sub>Screenshots use sample data.</sub>
 
 ---
 
@@ -158,6 +186,8 @@ delivery fee, reservation time and return window live under `app.business` in
 | `STORAGE_TYPE=s3` + R2 keys | E-books in Cloudflare R2 instead of a local folder |
 | `SEED_DEMO_CATALOG`, `SEED_CLASSICS` | Sample books / the bundled classics |
 | `CLIENT_IP_CLOUDFLARE`, `CLIENT_IP_TRUSTED_HOPS` | How the caller's IP is worked out behind proxies |
+| `SEED_DEMO_ACCOUNTS` | The shared demo reader and read-only demo admin (on in production) |
+| `VITE_TEST_MODE=false` (web) | Hides the "test mode" banner and the demo buttons, for a real shop |
 
 ## Deploying
 

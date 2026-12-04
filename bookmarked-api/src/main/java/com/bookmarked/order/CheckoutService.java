@@ -255,7 +255,7 @@ public class CheckoutService {
         }
         long unpaid = orders.countByUserIdAndPaymentMethodAndPaymentStatusAndStatusNot(user.getId(),
                 PaymentMethod.COD, PaymentStatus.COD_PENDING, OrderStatus.CANCELLED);
-        if (unpaid >= business.maxUnpaidCodOrders()) {
+        if (unpaid >= business.maxUnpaidCodOrders() && !user.isDemo()) {   // demo orders are cleared nightly
             throw ApiException.badRequest("COD_LIMIT", "You already have " + unpaid
                     + " Cash on Delivery orders on the way. Pay online for this one.");
         }

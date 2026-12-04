@@ -22,6 +22,7 @@ import AdminBooksPage from './features/admin/AdminBooksPage'
 import AdminCategoriesPage from './features/admin/AdminCategoriesPage'
 import AdminSeriesPage from './features/admin/AdminSeriesPage'
 import SeriesPage from './features/series/SeriesPage'
+import TestModeBanner from './components/TestModeBanner'
 import BookFinderPage from './features/discover/BookFinderPage'
 import AdminLayout from './features/admin/AdminLayout'
 import AdminReviewsPage from './features/admin/AdminReviewsPage'
@@ -76,6 +77,7 @@ function Layout() {
   return (
     <div className="flex min-h-screen flex-col">
       <SessionSync />
+      {!reading && <TestModeBanner />}
       {!reading && <Navbar />}
       <main className="flex-1">
         <Outlet />

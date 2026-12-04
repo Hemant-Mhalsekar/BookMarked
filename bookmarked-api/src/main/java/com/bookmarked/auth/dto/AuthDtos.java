@@ -64,11 +64,11 @@ public final class AuthDtos {
     // Responses
     // ------------------------------------------------------------------
     public record UserDto(Long id, String fullName, String email, String phone, boolean emailVerified,
-                          String accountType, String role, List<String> permissions) {
+                          String accountType, String role, List<String> permissions, boolean demo) {
 
         public static UserDto from(User u) {
             return new UserDto(u.getId(), u.getFullName(), u.getEmail(), u.getPhone(), u.isEmailVerified(),
-                    u.getAccountType().name(), u.getRole().getName(), u.getRole().permissionNames());
+                    u.getAccountType().name(), u.getRole().getName(), u.getRole().permissionNames(), u.isDemo());
         }
     }
 
