@@ -3,13 +3,13 @@ package com.bookmarked.inventory;
 import com.bookmarked.catalog.CategoryRepository;
 import com.bookmarked.common.RateLimitService;
 import com.bookmarked.mail.MailService;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.http.MediaType;
@@ -18,7 +18,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.mysql.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -66,7 +66,7 @@ class IdentityAndInventoryIntegrationTest {
 
     @Container
     @ServiceConnection
-    static MySQLContainer<?> mysql = new MySQLContainer<>("mysql:8.4");
+    static MySQLContainer mysql = new MySQLContainer("mysql:8.4");
 
     @Autowired
     MockMvc mvc;
@@ -99,7 +99,7 @@ class IdentityAndInventoryIntegrationTest {
 
         JsonNode low = json.readTree(mvc.perform(bearer(admin, get("/api/admin/inventory")).param("filter", "LOW"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
-        assertThat(low.get("rows").get("content").findValuesAsText("variantId")).contains(String.valueOf(variant));
+        assertThat(low.get("rows").get("content").findValuesAsString("variantId")).contains(String.valueOf(variant));
         assertThat(low.get("lowCount").asInt()).isGreaterThanOrEqualTo(1);
 
         mvc.perform(adjust(variant, "RESTOCK", 20, null)).andExpect(status().isOk())
@@ -123,7 +123,7 @@ class IdentityAndInventoryIntegrationTest {
         assertThat(newest.get("reason").asText()).isEqualTo("ADJUSTMENT");
         assertThat(newest.get("note").asText()).isEqualTo("Water damaged");
         assertThat(newest.get("by").asText()).isNotBlank();
-        int total = ledger.get("content").findValuesAsText("change").stream().mapToInt(Integer::parseInt).sum();
+        int total = ledger.get("content").findValuesAsString("change").stream().mapToInt(Integer::parseInt).sum();
         assertThat(total).isEqualTo(21);   // initial 3 + 20 - 2
 
         // two changes with before/after stock, and the four refused attempts logged too

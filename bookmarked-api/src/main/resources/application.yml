@@ -44,6 +44,8 @@ spring:
       mail.smtp.starttls.enable: ${MAIL_STARTTLS:false}
   jackson:
     default-property-inclusion: non_null
+    # Spring Boot 4 moved to Jackson 3; keep the JSON the API sent before (dates, unknown fields…)
+    use-jackson2-defaults: true
   threads:
     virtual:
       enabled: true

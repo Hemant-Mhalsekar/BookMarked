@@ -11,6 +11,10 @@ export const discoverApi = api.injectEndpoints({
       query: () => '/discover/for-you',
       providesTags: ['Discover'],
     }),
+    bookFinder: build.query({
+      query: ({ title, author }) => ({ url: '/discover/finder', params: { title, author: author || undefined } }),
+      keepUnusedDataFor: 600,
+    }),
     isbnLookup: build.query({
       query: (isbn) => `/discover/isbn/${encodeURIComponent(isbn)}`,
       providesTags: ['Discover'],
@@ -19,7 +23,7 @@ export const discoverApi = api.injectEndpoints({
   }),
 })
 
-export const { useDiscoverSearchQuery, useForYouQuery, useIsbnLookupQuery, useLazyIsbnLookupQuery } = discoverApi
+export const { useBookFinderQuery, useDiscoverSearchQuery, useForYouQuery, useIsbnLookupQuery, useLazyIsbnLookupQuery } = discoverApi
 
 export const SEARCH_FIELDS = [
   { value: 'any', label: 'Everything' },
@@ -28,3 +32,11 @@ export const SEARCH_FIELDS = [
   { value: 'isbn', label: 'ISBN' },
   { value: 'publisher', label: 'Publisher' },
 ]
+
+/** The Book Finder page for a book. */
+export function finderLink(title, authors) {
+  const author = Array.isArray(authors) ? authors[0] : authors
+  const params = new URLSearchParams({ title })
+  if (author) params.set('author', author)
+  return `/discover/finder?${params}`
+}

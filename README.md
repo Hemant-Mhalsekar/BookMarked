@@ -18,7 +18,7 @@ A full-stack online bookstore for **paperback, hardcover and e-books**, built wi
 | Layer | Choice |
 | --- | --- |
 | Frontend | React 19 (Vite), Tailwind CSS, Redux Toolkit + RTK Query, React Router |
-| Backend | Spring Boot 3.5 (Java 21), Spring Security 6, Spring Data JPA, Bean Validation |
+| Backend | Spring Boot 4.0 (Java 21), Spring Security 7, Spring Data JPA (Hibernate 7), Jackson 3, Bean Validation |
 | Database | MySQL 8 with Flyway migrations |
 | Auth | JWT access tokens + rotating refresh tokens in httpOnly cookies, BCrypt |
 | Email | Spring Mail + Thymeleaf templates (Mailpit locally) |

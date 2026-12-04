@@ -1,7 +1,7 @@
 package com.bookmarked.discovery;
 
 import com.bookmarked.catalog.CatalogText;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;

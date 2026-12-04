@@ -10,8 +10,8 @@ import com.bookmarked.common.RateLimitService;
 import com.bookmarked.mail.MailService;
 import com.bookmarked.payment.RazorpayGateway;
 import com.bookmarked.payment.Signatures;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -23,7 +23,7 @@ import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.cache.CacheManager;
@@ -39,9 +39,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.mysql.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -90,7 +91,7 @@ class LibraryIntegrationTest {
 
     @Container
     @ServiceConnection
-    static MySQLContainer<?> mysql = new MySQLContainer<>("mysql:8.4");
+    static MySQLContainer mysql = new MySQLContainer("mysql:8.4");
 
     @DynamicPropertySource
     static void storage(DynamicPropertyRegistry registry) throws Exception {
@@ -670,11 +671,12 @@ class LibraryIntegrationTest {
         return new Customer(id, email, login(email, "Str0ng@Pass"));
     }
 
-    private MockHttpServletRequestBuilder asAdmin(MockHttpServletRequestBuilder b) {
+    // generic: plain requests and multipart uploads are separate builder types since Spring Framework 7
+    private <B extends AbstractMockHttpServletRequestBuilder<B>> B asAdmin(B b) {
         return b.header("Authorization", "Bearer " + admin);
     }
 
-    private static MockHttpServletRequestBuilder as(Customer c, MockHttpServletRequestBuilder b) {
+    private static <B extends AbstractMockHttpServletRequestBuilder<B>> B as(Customer c, B b) {
         return b.header("Authorization", "Bearer " + c.token());
     }
 

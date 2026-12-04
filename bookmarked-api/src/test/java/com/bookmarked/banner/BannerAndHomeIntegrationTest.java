@@ -3,11 +3,11 @@ package com.bookmarked.banner;
 import com.bookmarked.catalog.CategoryRepository;
 import com.bookmarked.common.RateLimitService;
 import com.bookmarked.mail.MailService;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.http.MediaType;
@@ -16,7 +16,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.mysql.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -51,7 +51,7 @@ class BannerAndHomeIntegrationTest {
 
     @Container
     @ServiceConnection
-    static MySQLContainer<?> mysql = new MySQLContainer<>("mysql:8.4");
+    static MySQLContainer mysql = new MySQLContainer("mysql:8.4");
 
     @Autowired
     MockMvc mvc;
@@ -95,9 +95,9 @@ class BannerAndHomeIntegrationTest {
 
         JsonNode live = json.readTree(mvc.perform(get("/api/banners")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString());
-        assertThat(live.findValuesAsText("id")).containsExactly(String.valueOf(first), String.valueOf(second));
+        assertThat(live.findValuesAsString("id")).containsExactly(String.valueOf(first), String.valueOf(second));
         assertThat(json.readTree(mvc.perform(bearer(admin, get("/api/admin/banners"))).andReturn().getResponse()
-                .getContentAsString()).findValuesAsText("id")).hasSize(4);
+                .getContentAsString()).findValuesAsString("id")).hasSize(4);
 
         // turning the hidden one on puts it first (order 0); deleting removes it
         mvc.perform(banner(admin, put("/api/admin/banners/" + hidden), "https://cdn.example.com/hidden.jpg", null,
@@ -128,7 +128,7 @@ class BannerAndHomeIntegrationTest {
         }
         assertThat(home.get("bestSellers").get(0).get("title").asText()).isEqualTo("Home Popular");
         assertThat(home.get("bestSellers")).hasSize(1);
-        assertThat(home.get("newArrivals").findValuesAsText("title")).contains("Home Popular", "Home Quiet");
+        assertThat(home.get("newArrivals").findValuesAsString("title")).contains("Home Popular", "Home Quiet");
     }
 
     @Test
