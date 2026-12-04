@@ -4,6 +4,7 @@ import BookCover from '../../components/BookCover'
 import { parseApiError } from '../../utils/errors'
 import { OWNERSHIP_LABELS, useRemoveLibraryItemMutation, useUpdateLibraryItemMutation } from './collectionApi'
 import ManualBookForm from './ManualBookForm'
+import { finderLink } from '../discover/discoverApi'
 
 const PANEL_STATUSES = [
   { value: 'WANT_TO_READ', label: 'Want to read' },
@@ -176,7 +177,9 @@ export default function BookPanel({ item, onClose, onRemoved }) {
       {error && <p className="mt-2 text-sm text-coral-deep" role="alert">{error}</p>}
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        {w.storeSlug && <Link to={`/book/${w.storeSlug}`} className="link text-sm">See it in the shop</Link>}
+        {w.storeSlug
+          ? <Link to={`/book/${w.storeSlug}`} className="link text-sm">See it in the shop</Link>
+          : <Link to={finderLink(w.title, w.authors)} className="link text-sm">Where to read it</Link>}
         {w.source === 'MANUAL' && (
           <button type="button" onClick={() => setEditing(true)} className="link text-sm">Edit details</button>
         )}

@@ -22,6 +22,7 @@ import AdminBooksPage from './features/admin/AdminBooksPage'
 import AdminCategoriesPage from './features/admin/AdminCategoriesPage'
 import AdminSeriesPage from './features/admin/AdminSeriesPage'
 import SeriesPage from './features/series/SeriesPage'
+import BookFinderPage from './features/discover/BookFinderPage'
 import AdminLayout from './features/admin/AdminLayout'
 import AdminReviewsPage from './features/admin/AdminReviewsPage'
 import AdminAuditPage from './features/admin/people/AdminAuditPage'
@@ -95,6 +96,7 @@ export default function App() {
         <Route path="series/:slug" element={<SeriesPage />} />
         <Route path="stack" element={<StackPage />} />
         <Route path="discover" element={<DiscoverPage />} />
+        <Route path="discover/finder" element={<BookFinderPage />} />
         <Route path="discover/scan" element={<Suspense fallback={<FullPageSpinner />}><ScanPage /></Suspense>} />
         <Route path="read-sample/:variantId" element={<Suspense fallback={<FullPageSpinner />}><SampleReaderPage /></Suspense>} />
         <Route path="verify-email" element={<VerifyEmailPage />} />

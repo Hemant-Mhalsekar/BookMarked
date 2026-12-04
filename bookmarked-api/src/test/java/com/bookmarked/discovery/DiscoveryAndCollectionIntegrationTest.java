@@ -73,6 +73,10 @@ class DiscoveryAndCollectionIntegrationTest {
     @MockitoBean
     OpenLibraryProvider openLibrary;
     @MockitoBean
+    com.bookmarked.discovery.finder.GutenbergSource gutenberg;
+    @MockitoBean
+    com.bookmarked.discovery.finder.OpenLibraryLending lending;
+    @MockitoBean
     MailService mail;
     @MockitoBean
     RateLimitService rateLimit;
@@ -249,6 +253,32 @@ class DiscoveryAndCollectionIntegrationTest {
         mvc.perform(as(r, delete("/api/library/items/" + id))).andExpect(status().isNoContent());
         assertThat(jdbc.queryForObject("select count(*) from works where source = 'MANUAL' and title = ?",
                 Integer.class, "Grandmother's Kitchen")).isZero();
+    }
+
+    @Test
+    void book_finder_lists_the_shop_then_free_copies_and_says_what_didnt_answer() throws Exception {
+        long store = storeBookId(storeBook("Lantern Finder", isbn13(4901)));
+        when(gutenberg.enabled()).thenReturn(true);
+        when(gutenberg.label()).thenReturn("Project Gutenberg");
+        when(gutenberg.find("Lantern Finder", "Imogen Vale")).thenReturn(List.of(new com.bookmarked.discovery.finder.FinderOption(
+                "FREE", "Project Gutenberg", "Lantern Finder", "Imogen Vale", "https://www.gutenberg.org/ebooks/1",
+                null, "EPUB", null, null, "Public domain in the US; check the rules where you live")));
+        when(lending.enabled()).thenReturn(true);
+        when(lending.label()).thenReturn("Open Library");
+        when(lending.find(any(), any())).thenThrow(new com.bookmarked.discovery.finder.FinderSource.Unavailable("down", null));
+
+        mvc.perform(get("/api/discover/finder").param("title", "  Lantern   Finder ").param("author", "Imogen Vale"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Lantern Finder"))
+                .andExpect(jsonPath("$.options[0].kind").value("SHOP"))
+                .andExpect(jsonPath("$.options[0].url").value(org.hamcrest.Matchers.startsWith("/book/")))
+                .andExpect(jsonPath("$.options[1].kind").value("FREE"))
+                .andExpect(jsonPath("$.options[1].source").value("Project Gutenberg"))
+                .andExpect(jsonPath("$.unavailable[0]").value("Open Library"))
+                .andExpect(jsonPath("$.pricesAvailable").value(false))
+                .andExpect(jsonPath("$.checkedAt").exists());
+        assertThat(store).isPositive();
+        mvc.perform(get("/api/discover/finder").param("title", "x")).andExpect(status().isBadRequest());
     }
 
     @Test

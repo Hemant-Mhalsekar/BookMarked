@@ -254,3 +254,11 @@ describe('HomePage', () => {
     expect(screen.getByRole('button', { name: 'Switch the lamp on' })).toHaveAttribute('aria-pressed', 'true')
   })
 })
+
+describe('Book Finder links', () => {
+  it('carry the title and the first author', async () => {
+    const { finderLink } = await import('./discoverApi')
+    expect(finderLink('Moby-Dick', ['Herman Melville', 'Someone'])).toBe('/discover/finder?title=Moby-Dick&author=Herman+Melville')
+    expect(finderLink('Emma', [])).toBe('/discover/finder?title=Emma')
+  })
+})
