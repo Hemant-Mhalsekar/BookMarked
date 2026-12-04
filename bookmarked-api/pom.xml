@@ -21,7 +21,7 @@
         <jjwt.version>0.12.6</jjwt.version>
         <bucket4j.version>8.10.1</bucket4j.version>
         <!-- springdoc 3.0.x is the line built for Spring Boot 4.0 -->
-        <springdoc.version>3.0.3</springdoc.version>
+        <springdoc.version>3.2.1</springdoc.version>
         <awssdk.version>2.30.0</awssdk.version>
     </properties>
 
