@@ -70,11 +70,12 @@ export default function BookFinderPage() {
 }
 
 function Results({ data, busy }) {
-  const byKind = (kind) => data.options.filter((o) => o.kind === kind)
-  const nothing = data.options.length === 0
+  const options = (data.options ?? []).filter((o) => o.url)
+  const byKind = (kind) => options.filter((o) => o.kind === kind)
+  const nothing = options.length === 0
   return (
     <div className="mt-10 space-y-10" aria-busy={busy}>
-      {data.unavailable.length > 0 && (
+      {data.unavailable?.length > 0 && (
         <Alert type="warning">{data.unavailable.join(' and ')} didn’t answer just now, so this list may be missing some. Try again in a minute.</Alert>
       )}
       {nothing && (
@@ -92,7 +93,7 @@ function Results({ data, busy }) {
               <h2 id={`finder-${s.kind}`} className="section-title">{s.title}</h2>
               <span className="hand">{s.aside}</span>
             </div>
-            <ul className="mt-4 space-y-3">
+            <ul className="stagger mt-4 space-y-3">
               {options.map((o, i) => <Option key={`${o.source}-${i}`} option={o} />)}
             </ul>
           </section>

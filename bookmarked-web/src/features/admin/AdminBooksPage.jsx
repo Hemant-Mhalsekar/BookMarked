@@ -83,7 +83,7 @@ export default function AdminBooksPage() {
               <th className="px-4 py-3" />
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="stagger divide-y divide-slate-100">
             {!data && isFetching && (
               <tr><td colSpan={6} className="py-10 text-center text-brand-800"><Spinner className="mx-auto h-6 w-6" /></td></tr>
             )}

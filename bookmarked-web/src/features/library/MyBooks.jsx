@@ -180,7 +180,7 @@ export default function MyBooks() {
 
       {selected && sheetOpen && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label={selected.work.title}>
-          <button type="button" aria-label="Close" className="absolute inset-0 h-full w-full cursor-default bg-ink/40" onClick={() => setSheetOpen(false)} />
+          <button type="button" aria-label="Close" className="animate-fade absolute inset-0 h-full w-full cursor-default bg-ink/40" onClick={() => setSheetOpen(false)} />
           <div className="absolute inset-x-0 bottom-0 max-h-[85vh] animate-rise overflow-y-auto rounded-t-2xl bg-paper-card px-5 pb-8 pt-3 shadow-lg">
             <div className="mx-auto mb-4 h-1.5 w-11 rounded-full bg-line" aria-hidden="true" />
             <BookPanel item={selected} onClose={() => setSheetOpen(false)} onRemoved={() => { setSheetOpen(false); setSelectedId(null) }} />

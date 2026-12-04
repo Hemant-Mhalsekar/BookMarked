@@ -69,11 +69,11 @@ export function Badge({ tone = 'slate', children }) {
 
 export function BookCardSkeleton() {
   return (
-    <div className="flex animate-pulse flex-col gap-3" aria-hidden="true">
-      <div className="aspect-[2/3] w-full rounded-[3px_6px_6px_3px] bg-line" />
-      <div className="h-4 w-4/5 bg-line" />
-      <div className="h-3 w-1/2 bg-line" />
-      <div className="h-4 w-1/3 bg-line" />
+    <div className="flex flex-col gap-3" aria-hidden="true">
+      <div className="skeleton aspect-[2/3] w-full rounded-[3px_6px_6px_3px]" />
+      <div className="skeleton h-4 w-4/5 rounded" />
+      <div className="skeleton h-3 w-1/2 rounded" />
+      <div className="skeleton h-4 w-1/3 rounded" />
     </div>
   )
 }

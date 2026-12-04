@@ -38,7 +38,7 @@ export default function NotificationsPage() {
       {data?.content.length === 0 ? (
         <p className="py-16 text-center text-slate-500">{unreadOnly ? "You're all caught up." : 'No notifications yet.'}</p>
       ) : (
-        <ul className="mt-4 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+        <ul className="stagger mt-4 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
           {data?.content.map((n) => (
             <li key={n.id} className={`flex gap-3 p-4 ${n.read ? '' : 'bg-brand-50/50'}`}>
               <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.read ? 'bg-slate-300' : TYPE_TONE[n.type] ?? 'bg-brand-700'}`} aria-hidden="true" />

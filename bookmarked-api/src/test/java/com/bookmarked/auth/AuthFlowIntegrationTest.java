@@ -28,9 +28,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -45,7 +47,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @TestPropertySource(properties = {
         // Zero grace: any replay of a rotated refresh token counts as theft.
         "app.security.refresh-reuse-grace=PT0S",
-        "app.cookie.secure=false"
+        "app.cookie.secure=false",
+        "app.seed.demo-accounts=true"
 })
 class AuthFlowIntegrationTest {
 
@@ -343,6 +346,47 @@ class AuthFlowIntegrationTest {
         ArgumentCaptor<String> token = ArgumentCaptor.forClass(String.class);
         verify(mail).sendEmailVerification(any(), token.capture());
         return token.getValue();
+    }
+
+    @Test
+    void demo_logins_work_for_everyone_but_cannot_be_changed_locked_or_used_to_see_customers() throws Exception {
+        // wrong passwords never lock the shared account
+        for (int i = 0; i < 7; i++) {
+            mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                            .content(body(Map.of("identifier", "demo.reader@example.com", "password", "Wrong@Pass1"))))
+                    .andExpect(status().isUnauthorized());
+        }
+        Login reader = login("demo.reader@example.com", "DemoReader@2026");
+        assertThat(reader.user().get("demo").asBoolean()).isTrue();
+        assertThat(reader.user().get("accountType").asText()).isEqualTo("CUSTOMER");
+
+        // nothing about it can be changed, and other visitors' devices stay private
+        mvc.perform(post("/api/account/change-password").header("Authorization", "Bearer " + reader.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(Map.of("currentPassword", "DemoReader@2026", "newPassword", "Taken@Over99"))))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.error").value("DEMO_ACCOUNT"));
+        mvc.perform(patch("/api/account/profile").header("Authorization", "Bearer " + reader.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON).content(body(Map.of("fullName", "Someone Else"))))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/account/sessions").header("Authorization", "Bearer " + reader.accessToken()))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/account/sessions").header("Authorization", "Bearer " + reader.accessToken()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/account/login-history").header("Authorization", "Bearer " + reader.accessToken()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        // it comes with an address, ready for checkout
+        mvc.perform(get("/api/account/addresses").header("Authorization", "Bearer " + reader.accessToken()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].city").value("Bengaluru"));
+
+        // the demo admin sees the catalogue but not customers' orders
+        Login admin = login("demo.admin@example.com", "DemoAdmin@2026");
+        assertThat(admin.user().get("accountType").asText()).isEqualTo("STAFF");
+        assertThat(admin.user().get("permissions").toString()).doesNotContain("ORDER_READ");
+        mvc.perform(get("/api/admin/books").header("Authorization", "Bearer " + admin.accessToken()))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/admin/orders").header("Authorization", "Bearer " + admin.accessToken()))
+                .andExpect(status().isForbidden());
+        verify(mail, never()).sendAccountLocked(any(), anyLong());
     }
 
     private Login login(String identifier, String password) throws Exception {

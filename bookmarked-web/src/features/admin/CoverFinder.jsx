@@ -36,7 +36,7 @@ export default function CoverFinder({ title, author, current, onPick }) {
           ) : (
             <>
               <p className="text-xs text-slate-500">Pick the cover of this edition. Matching titles come first.</p>
-              <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+              <ul className="stagger grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
                 {data.candidates.map((c) => {
                   const on = c.coverUrl === current
                   return (

@@ -48,7 +48,7 @@ export default function AdminStaffPage() {
               <th className="px-4 py-3" />
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="stagger divide-y divide-slate-100">
             {isLoading && <tr><td colSpan={5} className="py-10"><Spinner className="mx-auto h-5 w-5" /></td></tr>}
             {staff?.map((s) => <StaffRow key={s.id} s={s} onMessage={setMessage} />)}
           </tbody>

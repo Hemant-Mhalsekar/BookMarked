@@ -118,6 +118,9 @@ app:
     # missing; runs in the background after start-up. On in prod; off in dev, because tests
     # run with the dev profile (set SEED_CLASSICS=true to try it locally)
     classics: ${SEED_CLASSICS:false}
+    # The shared "Try the demo" logins (a reader and a read-only admin), on in prod; their
+    # passwords are public on purpose (shown on the login page)
+    demo-accounts: ${SEED_DEMO_ACCOUNTS:false}
   storage:
     # local = a private folder (dev, docker-compose); s3 = an S3-compatible bucket (Cloudflare R2 in production)
     type: ${STORAGE_TYPE:local}
@@ -191,6 +194,7 @@ app:
     cloudflare: ${CLIENT_IP_CLOUDFLARE:true}
   seed:
     classics: ${SEED_CLASSICS:true}
+    demo-accounts: ${SEED_DEMO_ACCOUNTS:true}
   storage:
     type: ${STORAGE_TYPE:s3}
 springdoc:

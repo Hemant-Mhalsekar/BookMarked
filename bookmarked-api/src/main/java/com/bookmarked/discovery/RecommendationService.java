@@ -117,10 +117,12 @@ public class RecommendationService {
 
         // shared authors
         Map<Long, String> authorNames = new HashMap<>();
-        if (!seedIds.isEmpty()) jdbc.query("select distinct a.id, a.name from book_authors ba join authors a on a.id = ba.author_id where ba.book_id in ("
-                + marks(seedIds) + ")", rs -> {
-            authorNames.put(rs.getLong(1), rs.getString(2));
-        }, seedIds.toArray());
+        if (!seedIds.isEmpty()) {
+            jdbc.query("select distinct a.id, a.name from book_authors ba join authors a on a.id = ba.author_id where ba.book_id in ("
+                    + marks(seedIds) + ")", rs -> {
+                authorNames.put(rs.getLong(1), rs.getString(2));
+            }, seedIds.toArray());
+        }
         if (!authorNames.isEmpty()) {
             List<Long> authorIds = new ArrayList<>(authorNames.keySet());
             jdbc.query("select ba.book_id, ba.author_id from book_authors ba join books b on b.id = ba.book_id "
@@ -135,11 +137,13 @@ public class RecommendationService {
 
         // shared shelves: remember the most recent seed on each shelf to explain the pick
         Map<Long, Long> shelfSeed = new LinkedHashMap<>();
-        if (!seedIds.isEmpty()) jdbc.query("select bc.book_id, bc.category_id from book_categories bc where bc.book_id in (" + marks(seedIds) + ")",
-                rs -> {
-                    shelfSeed.merge(rs.getLong(2), rs.getLong(1),
-                            (a, b) -> seedIds.indexOf(a) <= seedIds.indexOf(b) ? a : b);
-                }, seedIds.toArray());
+        if (!seedIds.isEmpty()) {
+            jdbc.query("select bc.book_id, bc.category_id from book_categories bc where bc.book_id in (" + marks(seedIds) + ")",
+                    rs -> {
+                        shelfSeed.merge(rs.getLong(2), rs.getLong(1),
+                                (a, b) -> seedIds.indexOf(a) <= seedIds.indexOf(b) ? a : b);
+                    }, seedIds.toArray());
+        }
         if (!shelfSeed.isEmpty()) {
             List<Long> shelfIds = new ArrayList<>(shelfSeed.keySet());
             jdbc.query("select bc.book_id, bc.category_id from book_categories bc join books b on b.id = bc.book_id "

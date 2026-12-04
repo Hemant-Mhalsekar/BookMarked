@@ -73,6 +73,7 @@ public class BookFinderService {
                 unavailable.add(s.label());
             }
         }
+        options.removeIf(o -> o.url() == null || o.url().isBlank());   // nothing to open: not an option
         Finder result = new Finder(title, author.isEmpty() ? null : author, List.copyOf(options), List.copyOf(unavailable),
                 prices, clock.instant());
         if (unavailable.isEmpty()) {

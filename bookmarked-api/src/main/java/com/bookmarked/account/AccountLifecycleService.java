@@ -177,9 +177,17 @@ public class AccountLifecycleService {
         jdbc.update("delete from cart_items where cart_id in (select id from carts where user_id = ?)", id);
         jdbc.update("delete from carts where user_id = ?", id);
         for (String table : new String[]{"addresses", "wishlist_items", "recently_viewed", "reading_progress",
-                "notifications"}) {
+                "notifications", "ebook_bookmarks", "library_items", "library_purchase_sync"}) {
             jdbc.update("delete from " + table + " where user_id = ?", id);
         }
+        // books the reader typed in themselves belong to them alone (My Library shelves were just emptied)
+        jdbc.update("""
+                delete from editions where work_id in (select id from works where owner_user_id = ?)
+                  and not exists (select 1 from library_items li where li.edition_id = editions.id)""", id);
+        jdbc.update("""
+                delete from works where owner_user_id = ?
+                  and not exists (select 1 from library_items li where li.work_id = works.id)
+                  and not exists (select 1 from editions e where e.work_id = works.id)""", id);
         tokens.invalidateOpen(id, TokenType.EMAIL_VERIFY, now);
         tokens.invalidateOpen(id, TokenType.PASSWORD_RESET, now);
         tokens.invalidateOpen(id, TokenType.EMAIL_CHANGE, now);

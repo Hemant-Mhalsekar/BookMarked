@@ -134,7 +134,7 @@ function SeriesEditor({ existing, onSaved, onDeleted }) {
         <h3 className="text-sm font-medium text-slate-700">Reading order</h3>
         <p className="text-xs text-slate-500">First to last. Leave the label empty to number books 1, 2, 3…, or write one such as “1.5” or “Prequel”.</p>
         {books.length === 0 && <p className="mt-3 text-sm text-slate-500">No books yet. Find them below.</p>}
-        <ol className="mt-3 space-y-2">
+        <ol className="stagger mt-3 space-y-2">
           {books.map((b, i) => (
             <li key={b.bookId} className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white p-2">
               <span className="w-6 text-center text-sm font-semibold text-slate-500">{i + 1}</span>

@@ -135,6 +135,9 @@ public class MailService {
     }
 
     private void send(Recipient to, String subject, String template, Map<String, Object> vars) {
+        if (reserved(to.email())) {
+            return;   // example.com and friends never receive mail (the demo accounts use them)
+        }
         try {
             Context ctx = new Context();
             ctx.setVariables(vars);
@@ -156,5 +159,15 @@ public class MailService {
 
     private static String encode(String value) {
         return URLEncoder.encode(value, StandardCharsets.UTF_8);
+    }
+
+    /** Addresses in domains reserved for documentation and testing (RFC 2606 / 6761). */
+    static boolean reserved(String email) {
+        if (email == null) {
+            return true;
+        }
+        String domain = email.substring(email.lastIndexOf('@') + 1).toLowerCase(java.util.Locale.ROOT);
+        return domain.equals("example.com") || domain.equals("example.org") || domain.equals("example.net")
+                || domain.endsWith(".example") || domain.endsWith(".test") || domain.endsWith(".invalid");
     }
 }

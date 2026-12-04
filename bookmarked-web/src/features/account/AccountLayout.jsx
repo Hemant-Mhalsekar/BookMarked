@@ -40,6 +40,12 @@ export default function AccountLayout() {
         </nav>
       </aside>
       <div className="min-w-0 [&>div]:max-w-none [&>div]:px-0 [&>div]:py-0">
+        {user?.demo && (
+          <p role="note" className="mb-5 rounded-xl border border-mustard/60 bg-[#FFF6DC] px-4 py-3 text-sm">
+            You’re in the shared <strong>demo account</strong>. Look around freely; profile and security changes are
+            switched off, and demo orders are cleared every evening.
+          </p>
+        )}
         <Outlet />
       </div>
     </div>

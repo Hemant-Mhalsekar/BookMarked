@@ -55,7 +55,7 @@ function Overview() {
             <h2 className="text-lg font-semibold">Continue reading</h2>
             <Link to="/library" className="link text-sm">{BRAND.library}</Link>
           </div>
-          <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <ul className="stagger mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
             {data.continueReading.map((b) => (
               <li key={b.variantId}>
                 <Link to={`/library/read/${b.variantId}`} className="flex gap-3 rounded-xl border border-slate-200 bg-white p-3 hover:border-brand-700">
@@ -83,7 +83,7 @@ function Overview() {
         {data.recentOrders.length === 0 ? (
           <p className="mt-3 text-sm text-slate-500">No orders yet. <Link to="/books" className="link">Find a book</Link></p>
         ) : (
-          <ul className="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+          <ul className="stagger mt-3 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
             {data.recentOrders.map((o) => (
               <li key={o.orderNumber}>
                 <Link to={`/orders/${o.orderNumber}`} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">

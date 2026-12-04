@@ -58,6 +58,7 @@ public class AccountController {
     @PatchMapping("/profile")
     public UserDto updateName(@AuthenticationPrincipal AuthUser caller,
                               @Valid @RequestBody AccountDtos.NameRequest req) {
+        notDemo(caller);
         rateLimit.check(Rule.PROFILE_CHANGE, "user:" + caller.id());
         return accountService.updateName(caller, req.fullName());
     }
@@ -66,6 +67,7 @@ public class AccountController {
     @PostMapping("/phone")
     public UserDto changePhone(@AuthenticationPrincipal AuthUser caller,
                                @Valid @RequestBody AccountDtos.PhoneRequest req) {
+        notDemo(caller);
         rateLimit.check(Rule.PROFILE_CHANGE, "user:" + caller.id());
         return accountService.changePhone(caller, req.phone(), req.password());
     }
@@ -74,6 +76,7 @@ public class AccountController {
     @PostMapping("/email-change")
     public AccountLifecycleService.PendingEmail requestEmailChange(@AuthenticationPrincipal AuthUser caller,
                                                                    @Valid @RequestBody AccountDtos.EmailChangeRequest req) {
+        notDemo(caller);
         rateLimit.check(Rule.EMAIL_ACTION, "user:" + caller.id());
         return lifecycle.requestEmailChange(caller, req.newEmail(), req.password());
     }
@@ -96,6 +99,7 @@ public class AccountController {
     @PostMapping("/delete")
     public ResponseEntity<MessageResponse> deleteAccount(@AuthenticationPrincipal AuthUser caller,
                                                          @Valid @RequestBody AccountDtos.DeleteAccountRequest req) {
+        notDemo(caller);
         rateLimit.check(Rule.PASSWORD_CHANGE, "user:" + caller.id());
         lifecycle.deleteAccount(caller, req.password(), req.confirmation());
         return ResponseEntity.ok().header(org.springframework.http.HttpHeaders.SET_COOKIE, cookies.clear())
@@ -112,6 +116,7 @@ public class AccountController {
     @PostMapping("/change-password")
     public MessageResponse changePassword(@AuthenticationPrincipal AuthUser caller,
                                           @Valid @RequestBody ChangePasswordRequest req) {
+        notDemo(caller);
         rateLimit.check(Rule.PASSWORD_CHANGE, "user:" + caller.id());
         accountService.changePassword(caller, req.currentPassword(), req.newPassword());
         return new MessageResponse("Password changed. Other devices have been signed out.");
@@ -120,12 +125,14 @@ public class AccountController {
     @Operation(summary = "Active sessions (logged-in devices)")
     @GetMapping("/sessions")
     public List<SessionDto> sessions(@AuthenticationPrincipal AuthUser caller) {
-        return accountService.sessions(caller);
+        // the demo login is shared: other visitors' devices and addresses aren't shown
+        return isDemo(caller) ? List.of() : accountService.sessions(caller);
     }
 
     @Operation(summary = "Log out one device")
     @DeleteMapping("/sessions/{id}")
     public ResponseEntity<Void> revokeSession(@AuthenticationPrincipal AuthUser caller, @PathVariable Long id) {
+        notDemo(caller);
         accountService.revokeSession(caller, id);
         return ResponseEntity.noContent().build();
     }
@@ -133,6 +140,7 @@ public class AccountController {
     @Operation(summary = "Log out all other devices")
     @DeleteMapping("/sessions")
     public MessageResponse revokeOtherSessions(@AuthenticationPrincipal AuthUser caller) {
+        notDemo(caller);
         int count = accountService.revokeOtherSessions(caller);
         return new MessageResponse("Signed out of " + count + " other device(s).");
     }
@@ -140,6 +148,18 @@ public class AccountController {
     @Operation(summary = "Last 10 login attempts")
     @GetMapping("/login-history")
     public List<LoginHistoryDto> loginHistory(@AuthenticationPrincipal AuthUser caller) {
-        return accountService.loginHistory(caller);
+        return isDemo(caller) ? List.of() : accountService.loginHistory(caller);
+    }
+
+    private boolean isDemo(AuthUser caller) {
+        return accountService.me(caller).demo();
+    }
+
+    /** The shared demo logins can be used, but not changed, signed out or deleted. */
+    private void notDemo(AuthUser caller) {
+        if (isDemo(caller)) {
+            throw com.bookmarked.common.ApiException.forbidden("DEMO_ACCOUNT",
+                    "This is the shared demo account, so it can't be changed. Sign up to try this with your own account.");
+        }
     }
 }

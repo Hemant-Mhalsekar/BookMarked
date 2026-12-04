@@ -99,7 +99,7 @@ export function Results({ q, field }) {
       {data.store.length > 0 && (
         <section aria-labelledby="in-shop">
           <h2 id="in-shop" className="section-title">In the BookMarked shop</h2>
-          <ul className="mt-5 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
+          <ul className="stagger mt-5 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
             {data.store.map((r) => (
               <li key={r.book.id} className="flex flex-col gap-2">
                 <BookCard book={r.book} />
@@ -141,7 +141,7 @@ function Explore() {
     <div className="mt-12 space-y-14">
       <ForYou />
       {recent.length > 0 && (
-        <section aria-labelledby="recent">
+        <section aria-labelledby="recent" className="reveal">
           <h2 id="recent" className="section-title">Recently discovered</h2>
           <ul className="no-scrollbar mt-5 flex gap-5 overflow-x-auto pb-2">
             {recent.map((b) => (
@@ -158,7 +158,7 @@ function Explore() {
       )}
 
       {categories?.length > 0 && (
-        <section aria-labelledby="genres">
+        <section aria-labelledby="genres" className="reveal">
           <h2 id="genres" className="section-title">Explore by genre</h2>
           <ul className="mt-5 flex flex-wrap gap-2">
             {categories.map((c) => (
@@ -180,7 +180,7 @@ function Explore() {
 /** "Picked for you": books like the ones you bought (or readers' favourites until you've bought something). */
 function ForYou() {
   const { data, isLoading } = useForYouQuery()
-  if (isLoading) return <div className="h-72 animate-pulse rounded-xl bg-paper-low" aria-hidden="true" />
+  if (isLoading) return <div className="skeleton h-72 rounded-xl" aria-hidden="true" />
   if (!data?.picks?.length) return null
   return (
     <section aria-labelledby="for-you" className="rounded-2xl border border-line bg-paper-card px-5 pb-8 pt-7 sm:px-8">

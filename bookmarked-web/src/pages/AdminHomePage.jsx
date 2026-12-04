@@ -54,7 +54,7 @@ export default function AdminHomePage() {
           Signed in as <span className="font-medium">{user.fullName}</span> · {user.role.replaceAll('_', ' ').toLowerCase()}
         </p>
       </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Can permission="ORDER_READ"><OrderCounts /></Can>
         <Can permission="RETURN_MANAGE"><ReturnsToReview /></Can>
         <Can permission="REFUND_ISSUE"><FailedRefunds /></Can>
