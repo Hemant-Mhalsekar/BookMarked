@@ -75,7 +75,7 @@ export default function SearchBox({ className = '' }) {
         <path fillRule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 3.47 9.77l3.63 3.63a.75.75 0 1 0 1.06-1.06l-3.63-3.63A5.5 5.5 0 0 0 9 3.5ZM5 9a4 4 0 1 1 8 0 4 4 0 0 1-8 0Z" clipRule="evenodd" />
       </svg>
       {visible && (
-        <ul id={listId} role="listbox" className="absolute left-0 right-0 top-full z-40 mt-2 overflow-hidden rounded-xl border border-line bg-paper-card py-1 text-sm shadow-lg">
+        <ul id={listId} role="listbox" className="origin-top animate-menu absolute left-0 right-0 top-full z-40 mt-2 overflow-hidden rounded-xl border border-line bg-paper-card py-1 text-sm shadow-lg">
           {suggestions.map((s, i) => (
             <li key={s} role="option" aria-selected={i === highlight}>
               <button

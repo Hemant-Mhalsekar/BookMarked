@@ -28,7 +28,7 @@ export default function SeriesPage() {
           The books in this series aren’t in the shop right now.
         </p>
       ) : (
-        <ol className="mt-8 space-y-4">
+        <ol className="stagger mt-8 space-y-4">
           {data.books.map((e) => (
             <li key={e.book.id} className="flex gap-4 rounded-xl border border-line bg-paper-card p-4 sm:gap-5 sm:p-5">
               <span className="w-10 shrink-0 pt-1 text-center font-serif text-3xl text-forest sm:w-12 sm:text-4xl" aria-hidden="true">

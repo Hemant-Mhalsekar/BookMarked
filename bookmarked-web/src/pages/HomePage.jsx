@@ -146,7 +146,7 @@ function MoodShelves({ home, isLoading }) {
 
   if (!isLoading && moods.length === 0) return null
   return (
-    <section id="moods" className="scroll-mt-20 border-y border-line bg-paper-card">
+    <section id="moods" className="reveal scroll-mt-20 border-y border-line bg-paper-card">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-8 sm:py-20">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -182,7 +182,7 @@ function MoodShelves({ home, isLoading }) {
         {pick && <SurprisePick key={rolls} book={pick} onAgain={surprise} onClose={() => setPick(null)} />}
 
         {isLoading && !mood ? (
-          <div className="mt-10 h-72 animate-pulse rounded-lg bg-paper-low" aria-hidden="true" />
+          <div className="skeleton mt-10 h-72 rounded-lg" aria-hidden="true" />
         ) : mood && (
           <>
             <Shelf className="mt-8" label={mood.label} key={mood.id}>
@@ -230,7 +230,7 @@ function SurprisePick({ book, onAgain, onClose }) {
 function FrontTable({ book }) {
   const author = book.authors?.join(', ')
   return (
-    <section className="mx-auto flex max-w-7xl flex-wrap items-center gap-12 px-4 py-16 sm:px-8 sm:py-24 lg:gap-16">
+    <section className="reveal mx-auto flex max-w-7xl flex-wrap items-center gap-12 px-4 py-16 sm:px-8 sm:py-24 lg:gap-16">
       <div className="relative mx-auto w-56 flex-none sm:w-72">
         <div className="absolute inset-0 translate-x-5 translate-y-5 rounded-md bg-mustard" aria-hidden="true" />
         <Link to={`/book/${book.slug}`} className="relative block transition hover:-translate-y-1">
@@ -266,7 +266,7 @@ function FrontTable({ book }) {
 function ReadingCorner({ user, customer }) {
   const { data: reading = [] } = useLibraryItemsQuery({ status: 'READING' }, { skip: !customer })
   return (
-    <section className="bg-forest text-paper">
+    <section className="reveal bg-forest text-paper">
       <div className="mx-auto flex max-w-7xl flex-wrap gap-10 px-4 py-16 sm:px-8 sm:py-20">
         <div className="flex-[1_1_300px]">
           <p className="font-hand text-3xl text-mustard">{user ? `welcome back, ${user.fullName.split(' ')[0]}` : 'your own shelves'}</p>
@@ -280,7 +280,7 @@ function ReadingCorner({ user, customer }) {
             {customer ? 'Open my shelves' : 'Start my shelves'}
           </Link>
         </div>
-        <div className="grid min-w-0 flex-[2_1_520px] grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4">
+        <div className="stagger grid min-w-0 flex-[2_1_520px] grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4">
           {customer && reading.slice(0, 4).map((item) => <ReadingCard key={item.id} item={item} />)}
           {(!customer || reading.length === 0) && (
             <div className="flex flex-col justify-center rounded-xl border-2 border-dashed border-white/25 p-7">
@@ -325,7 +325,7 @@ function ReadingCard({ item }) {
 
 function Genres({ categories }) {
   return (
-    <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-8 sm:pt-20">
+    <section className="reveal mx-auto max-w-7xl px-4 pt-16 sm:px-8 sm:pt-20">
       <p className="hand">wander the aisles</p>
       <h2 className="section-title">Browse by shelf</h2>
       <ul className="mt-6 flex flex-wrap gap-2.5">
@@ -344,7 +344,7 @@ function Corners() {
     { to: '/bookmarks', bg: 'bg-mustard-soft', hand: 'for later', handColour: 'text-wood-dark', title: `${BRAND.wishlist}: we'll keep them warm`, text: 'Your wishlist, saved across devices.' },
   ]
   return (
-    <section className="mx-auto grid max-w-7xl grid-cols-1 gap-5 px-4 pt-16 sm:grid-cols-2 sm:px-8 sm:pt-20 lg:grid-cols-3">
+    <section className="reveal mx-auto grid max-w-7xl grid-cols-1 gap-5 px-4 pt-16 sm:grid-cols-2 sm:px-8 sm:pt-20 lg:grid-cols-3">
       {tiles.map((t) => (
         <Link key={t.to} to={t.to}
               className={`group flex min-h-[210px] flex-col justify-between rounded-xl p-7 transition duration-300 hover:-translate-y-1.5 hover:-rotate-[.6deg] ${t.bg}`}>

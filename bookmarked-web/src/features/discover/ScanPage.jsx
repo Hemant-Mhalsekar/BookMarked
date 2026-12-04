@@ -278,7 +278,7 @@ function Tips() {
   return (
     <div className="animate-rise rounded-xl border-2 border-dashed border-line bg-paper-card p-7 sm:p-9">
       <p className="hand">three little tips</p>
-      <ol className="mt-4 grid gap-6 sm:grid-cols-3">
+      <ol className="stagger mt-4 grid gap-6 sm:grid-cols-3">
         {tips.map(([title, text], i) => (
           <li key={title}>
             <span className="font-serif text-4xl text-forest">{i + 1}</span>

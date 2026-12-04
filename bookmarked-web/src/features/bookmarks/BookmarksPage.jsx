@@ -25,7 +25,7 @@ export default function BookmarksPage() {
           <Link to="/books" className="btn-primary mt-5">Browse books</Link>
         </div>
       ) : (
-        <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <ul className="stagger mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {bookmarks?.map((b) => <BookmarkRow key={b.book.id} bookmark={b} />)}
         </ul>
       )}

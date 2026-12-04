@@ -71,7 +71,7 @@ export default function ManualBookForm({ item, initialTitle = '', onDone, onClos
   // on the page itself, so a sliding sheet it was opened from can't trap it
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6" role="presentation">
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} aria-hidden="true" />
+      <div className="animate-fade absolute inset-0 bg-black/40" onClick={onClose} aria-hidden="true" />
       <form onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="manual-title-heading" noValidate
             className="relative max-h-[92dvh] w-full max-w-lg animate-rise overflow-y-auto rounded-t-[26px] bg-paper-card p-6 shadow-lg sm:rounded-2xl sm:p-7">
         <p className="hand">{item ? 'fix the details' : 'not in any catalogue?'}</p>

@@ -111,7 +111,7 @@ export default function Navbar() {
                 {user.fullName.split(' ')[0]}
               </button>
               {accountOpen && (
-                <div role="menu" className="absolute right-0 mt-2 w-60 overflow-hidden rounded-xl border border-line bg-paper-card py-1 text-sm shadow-lg">
+                <div role="menu" className="absolute right-0 mt-2 origin-top-right animate-menu w-60 overflow-hidden rounded-xl border border-line bg-paper-card py-1 text-sm shadow-lg">
                   <div className="border-b border-line px-4 py-2.5 text-xs text-muted">
                     Signed in as
                     <div className="truncate font-medium text-ink">{user.email}</div>
@@ -145,7 +145,7 @@ export default function Navbar() {
         <div id="site-menu" className="animate-rise border-t border-line bg-paper-card lg:hidden">
           <div className="mx-auto max-w-7xl px-4 pb-6 pt-4 sm:px-8">
             <SearchBox className="md:hidden" />
-            <ul className="mt-2">
+            <ul className="stagger mt-2">
               {sections.map(([to, label]) => (
                 <li key={to}>
                   <NavLink to={to}

@@ -68,7 +68,7 @@ export default function AdminCategoriesPage() {
         {isLoading ? (
           <div className="flex justify-center text-brand-800"><Spinner /></div>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="stagger divide-y divide-slate-100">
             {tree.map((t) => [row(t), ...t.children.map((c) => row(c, true))])}
           </ul>
         )}

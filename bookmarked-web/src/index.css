@@ -21,7 +21,9 @@
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
+      animation-delay: 0ms !important;
       transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
     }
   }
 }
@@ -37,7 +39,8 @@
   }
   .btn {
     @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium
-      transition-colors duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-60;
+      transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out
+      active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100;
   }
   .btn-primary {
     @apply btn bg-forest text-paper-card hover:bg-forest-deep;
@@ -53,6 +56,11 @@
   }
   .card {
     @apply rounded-xl border border-line bg-paper-card p-6;
+  }
+  /* cards you can click: lift a little on hover */
+  .card-hover {
+    @apply transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-0.5
+      hover:border-ink/25 hover:shadow-md;
   }
   .link {
     @apply font-medium text-ink underline decoration-line decoration-1 underline-offset-4
@@ -74,7 +82,8 @@
   }
   .chip {
     @apply inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border-[1.5px] border-line
-      bg-paper-card px-4 text-sm font-medium text-ink transition-colors hover:bg-paper-low;
+      bg-paper-card px-4 text-sm font-medium text-ink transition-[color,background-color,border-color,transform]
+      duration-150 hover:bg-paper-low active:scale-[.96];
   }
   .chip-on {
     @apply border-forest bg-forest text-paper-card hover:bg-forest;
@@ -88,5 +97,48 @@
   }
   .no-scrollbar {
     scrollbar-width: none;
+  }
+}
+
+/* ---- motion ----
+ * .stagger      children rise in one after another (grids, lists, table bodies)
+ * .reveal       a section fades up as it scrolls into view (browsers with scroll timelines;
+ *               elsewhere it just shows)
+ * .skeleton     a loading block with a soft shimmer
+ * Everything is switched off by the reduced-motion rule at the top.
+ */
+@layer utilities {
+  .stagger > * {
+    @apply animate-rise-sm;
+  }
+  .stagger > :nth-child(2) { animation-delay: 45ms; }
+  .stagger > :nth-child(3) { animation-delay: 90ms; }
+  .stagger > :nth-child(4) { animation-delay: 135ms; }
+  .stagger > :nth-child(5) { animation-delay: 180ms; }
+  .stagger > :nth-child(6) { animation-delay: 225ms; }
+  .stagger > :nth-child(7) { animation-delay: 270ms; }
+  .stagger > :nth-child(8) { animation-delay: 315ms; }
+  .stagger > :nth-child(9) { animation-delay: 360ms; }
+  .stagger > :nth-child(10) { animation-delay: 405ms; }
+  .stagger > :nth-child(11) { animation-delay: 450ms; }
+  .stagger > :nth-child(12) { animation-delay: 495ms; }
+  .stagger > :nth-child(n + 13) { animation-delay: 540ms; }
+
+  .skeleton {
+    background: linear-gradient(90deg, rgb(0 0 0 / 0.05) 25%, rgb(0 0 0 / 0.09) 37%, rgb(0 0 0 / 0.05) 63%);
+    background-size: 400% 100%;
+    @apply animate-shimmer;
+  }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .reveal {
+        @apply animate-rise-sm;
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-timeline: view();
+        animation-range: entry 0% entry 70%;
+      }
+    }
   }
 }

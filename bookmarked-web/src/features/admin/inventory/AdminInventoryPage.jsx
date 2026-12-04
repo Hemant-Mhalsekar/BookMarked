@@ -79,7 +79,7 @@ export default function AdminInventoryPage() {
               <th className="px-4 py-3" />
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="stagger divide-y divide-slate-100">
             {isLoading && <tr><td colSpan={5} className="py-10"><Spinner className="mx-auto h-5 w-5" /></td></tr>}
             {data?.rows.content.length === 0 && (
               <tr><td colSpan={5} className="px-4 py-10 text-center text-slate-500">
@@ -220,7 +220,7 @@ function Ledger({ variantId }) {
   if (!data.content.length) return <p className="text-sm text-slate-500">No stock changes recorded yet.</p>
   return (
     <div>
-      <ul className="divide-y divide-slate-200 text-sm">
+      <ul className="stagger divide-y divide-slate-200 text-sm">
         {data.content.map((m) => (
           <li key={m.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2">
             <span className={`w-14 text-right font-semibold tabular-nums ${m.change > 0 ? 'text-emerald-700' : 'text-red-700'}`}>

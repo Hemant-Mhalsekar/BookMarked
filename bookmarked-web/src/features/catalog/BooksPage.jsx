@@ -136,7 +136,7 @@ export default function BooksPage() {
           )}
           {data && data.content.length > 0 && (
             <>
-              <div className={`grid grid-cols-2 gap-x-5 gap-y-9 transition-opacity sm:grid-cols-3 xl:grid-cols-4 ${isFetching ? 'opacity-60' : ''}`}>
+              <div className={`stagger grid grid-cols-2 gap-x-5 gap-y-9 transition-opacity sm:grid-cols-3 xl:grid-cols-4 ${isFetching ? 'opacity-60' : ''}`}>
                 {data.content.map((b, i) => (
                   <div key={b.id} className="animate-rise" style={{ animationDelay: `${Math.min(i, 12) * 35}ms` }}>
                     <BookCard book={b} />
@@ -151,7 +151,7 @@ export default function BooksPage() {
 
       {sheetOpen && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Filters">
-          <button type="button" aria-label="Close filters" className="absolute inset-0 h-full w-full cursor-default bg-ink/40" onClick={() => setSheetOpen(false)} />
+          <button type="button" aria-label="Close filters" className="animate-fade absolute inset-0 h-full w-full cursor-default bg-ink/40" onClick={() => setSheetOpen(false)} />
           <div className="absolute inset-x-0 bottom-0 flex max-h-[88vh] animate-rise flex-col rounded-t-2xl bg-paper-card shadow-lg">
             <div className="flex items-center justify-between px-5 pb-2 pt-4">
               <p className="font-serif text-2xl">Filters</p>

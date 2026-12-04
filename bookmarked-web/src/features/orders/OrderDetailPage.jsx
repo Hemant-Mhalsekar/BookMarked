@@ -163,7 +163,7 @@ export default function OrderDetailPage({ success = false }) {
       )}
 
       <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-[1fr_280px]">
-        <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+        <ul className="stagger divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
           {order.items.map((item) => (
             <li key={item.id} className="p-4">
               <div className="flex gap-3">

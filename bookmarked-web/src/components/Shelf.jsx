@@ -6,7 +6,7 @@ export default function Shelf({ children, className = '', itemsClassName = 'gap-
   return (
     <div className={className}>
       <div role={label ? 'list' : undefined} aria-label={label}
-           className={`no-scrollbar flex snap-x snap-mandatory overflow-x-auto px-1 pt-6 ${align === 'start' ? 'items-start pb-2' : 'items-end'} ${itemsClassName}`}>
+           className={`stagger no-scrollbar flex snap-x snap-mandatory overflow-x-auto px-1 pt-6 ${align === 'start' ? 'items-start pb-2' : 'items-end'} ${itemsClassName}`}>
         {children}
       </div>
       <div className="plank" aria-hidden="true" />

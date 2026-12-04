@@ -69,7 +69,7 @@ export default function AdminOrdersPage() {
               <th className="px-4 py-3 font-medium">Status</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="stagger divide-y divide-slate-100">
             {isLoading && (
               <tr><td colSpan={5} className="px-4 py-10 text-center text-slate-500"><Spinner className="mx-auto h-5 w-5" /></td></tr>
             )}

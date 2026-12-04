@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { useSelector } from 'react-redux'
 import { Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import Footer from './components/Footer'
@@ -69,17 +69,33 @@ function useSessionBootstrap() {
   }, [status, refresh])
 }
 
+/**
+ * Each new page fades in. Opacity only: a transform on <main> would break the sticky and
+ * fixed bits inside pages while it runs. Skipped when the visitor prefers less motion.
+ */
+function usePageFade(ref, pathname, off) {
+  useEffect(() => {
+    const el = ref.current
+    if (off || !el?.animate) return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const fade = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' })
+    return () => fade.cancel()
+  }, [ref, pathname, off])
+}
+
 function Layout() {
   const { pathname } = useLocation()
+  const mainRef = useRef(null)
   // the reader is a quiet room of its own (its own toolbar); the admin is a work space without the shop footer
   const reading = pathname.startsWith('/library/read/') || pathname.startsWith('/read-sample/')
   const footer = !pathname.startsWith('/admin') && !reading
+  usePageFade(mainRef, pathname, reading)
   return (
     <div className="flex min-h-screen flex-col">
       <SessionSync />
       {!reading && <TestModeBanner />}
       {!reading && <Navbar />}
-      <main className="flex-1">
+      <main ref={mainRef} className="flex-1">
         <Outlet />
       </main>
       {footer && <Footer />}

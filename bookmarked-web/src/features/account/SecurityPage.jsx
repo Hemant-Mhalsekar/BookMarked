@@ -49,7 +49,7 @@ function ActiveSessions() {
       {isLoading ? (
         <div className="mt-6 flex justify-center text-brand-800"><Spinner /></div>
       ) : (
-        <ul className="mt-4 divide-y divide-slate-100">
+        <ul className="stagger mt-4 divide-y divide-slate-100">
           {sessions.map((s) => (
             <li key={s.id} className="flex items-center justify-between gap-4 py-3">
               <div className="text-sm">
@@ -150,7 +150,7 @@ function LoginHistory() {
                 <th className="py-2 font-medium">Result</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="stagger divide-y divide-slate-100">
               {history.map((h) => (
                 <tr key={h.id}>
                   <td className="whitespace-nowrap py-2 pr-4">{formatDateTime(h.at)}</td>

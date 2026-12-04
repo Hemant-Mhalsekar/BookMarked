@@ -38,11 +38,11 @@ export default function OrdersPage() {
         </div>
       )}
 
-      <ul className={`mt-6 space-y-3 ${isFetching ? 'opacity-60' : ''}`}>
+      <ul className={`stagger mt-6 space-y-3 ${isFetching ? 'opacity-60' : ''}`}>
         {data?.content.map((o) => (
           <li key={o.orderNumber}>
             <Link to={`/orders/${o.orderNumber}`}
-                  className="flex flex-wrap items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 hover:border-brand-700">
+                  className="flex flex-wrap items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 card-hover hover:border-brand-700">
               <div className="flex -space-x-3">
                 {o.items.slice(0, 3).map((i, idx) => (
                   <div key={idx} className="w-10 rounded ring-2 ring-white">

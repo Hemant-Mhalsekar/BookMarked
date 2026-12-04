@@ -46,7 +46,7 @@ export default function AddressesPage() {
         <p className="mt-10 text-center text-slate-600">No saved addresses yet.</p>
       )}
 
-      <ul className="mt-6 space-y-3">
+      <ul className="stagger mt-6 space-y-3">
         {addresses.map((a) => (
           <li key={a.id} className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
             <div className="flex flex-wrap items-start justify-between gap-3">

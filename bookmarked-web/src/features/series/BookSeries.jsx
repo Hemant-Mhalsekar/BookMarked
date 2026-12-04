@@ -7,7 +7,7 @@ export default function BookSeries({ slug, bookId }) {
   const { data = [] } = useBookSeriesQuery(slug)
   if (data.length === 0) return null
   return (
-    <div className="mt-8 space-y-5">
+    <div className="stagger mt-8 space-y-5">
       {data.map((s) => {
         const at = s.books.findIndex((e) => e.book.id === bookId)
         const prev = at > 0 ? s.books[at - 1] : null

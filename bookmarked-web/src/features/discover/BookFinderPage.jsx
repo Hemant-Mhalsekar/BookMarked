@@ -93,7 +93,7 @@ function Results({ data, busy }) {
               <h2 id={`finder-${s.kind}`} className="section-title">{s.title}</h2>
               <span className="hand">{s.aside}</span>
             </div>
-            <ul className="mt-4 space-y-3">
+            <ul className="stagger mt-4 space-y-3">
               {options.map((o, i) => <Option key={`${o.source}-${i}`} option={o} />)}
             </ul>
           </section>

@@ -66,7 +66,7 @@ function PurchasedEbooks() {
         </div>
       )}
 
-      <ul className="mt-6 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
+      <ul className="stagger mt-6 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
         {books?.map((b) => <LibraryCard key={b.variantId} book={b} onMessage={setMessage} />)}
       </ul>
     </div>

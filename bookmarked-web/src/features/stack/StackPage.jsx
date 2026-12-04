@@ -74,7 +74,7 @@ export default function StackPage() {
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_340px]">
-        <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+        <ul className="stagger divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
           {view.lines.map((line) => (
             <StackLine
               key={line.variantId}

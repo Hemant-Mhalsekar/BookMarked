@@ -18,7 +18,7 @@ export default function ReaderPanel({ open, title, onClose, surfaceClass, contai
   if (!open) return null
   return createPortal(
     <div className={`fixed inset-0 z-50 ${surfaceClass}`} style={{ background: 'transparent' }}>
-      <div className="absolute inset-0 bg-black/40 sm:bg-black/10" onClick={onClose} aria-hidden="true" />
+      <div className="animate-fade absolute inset-0 bg-black/40 sm:bg-black/10" onClick={onClose} aria-hidden="true" />
       <section ref={panelRef} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}
                className="absolute inset-x-0 bottom-0 flex max-h-[85dvh] animate-rise flex-col rounded-t-[26px] border border-[var(--r-line)] bg-[var(--r-card)] text-[var(--r-ink)] shadow-lg focus:outline-none sm:inset-x-auto sm:bottom-auto sm:right-4 sm:top-[76px] sm:max-h-[calc(100dvh-100px)] sm:w-[380px] sm:rounded-2xl">
         <div className="flex justify-center pt-2.5 sm:hidden" aria-hidden="true"><span className="h-1 w-10 rounded-full bg-[var(--r-chip2)]" /></div>

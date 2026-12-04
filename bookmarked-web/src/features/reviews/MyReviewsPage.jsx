@@ -24,7 +24,7 @@ export default function MyReviewsPage() {
       {data.waiting.length > 0 && (
         <section>
           <h2 className="text-lg font-semibold">Waiting for your review</h2>
-          <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <ul className="stagger mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {data.waiting.map((b) => (
               <li key={b.bookId} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">
                 <div className="w-10 shrink-0"><BookCover title={b.title} src={b.coverImageUrl} compact /></div>
@@ -44,7 +44,7 @@ export default function MyReviewsPage() {
         {data.reviews.length === 0 ? (
           <p className="mt-3 text-sm text-slate-500">You haven&apos;t reviewed anything yet.</p>
         ) : (
-          <ul className="mt-3 space-y-3">
+          <ul className="stagger mt-3 space-y-3">
             {data.reviews.map((r) => (
               <li key={r.id} className="rounded-xl border border-slate-200 bg-white p-4">
                 <div className="flex gap-3">
