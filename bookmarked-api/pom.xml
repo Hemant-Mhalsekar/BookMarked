@@ -6,7 +6,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.0.9</version>
+        <version>4.2.0</version>
         <relativePath/>
     </parent>
 
@@ -18,11 +18,11 @@
 
     <properties>
         <java.version>21</java.version>
-        <jjwt.version>0.12.6</jjwt.version>
+        <jjwt.version>0.13.0</jjwt.version>
         <bucket4j.version>8.10.1</bucket4j.version>
         <!-- springdoc 3.0.x is the line built for Spring Boot 4.0 -->
-        <springdoc.version>3.0.3</springdoc.version>
-        <awssdk.version>2.30.0</awssdk.version>
+        <springdoc.version>3.2.1</springdoc.version>
+        <awssdk.version>2.59.16</awssdk.version>
     </properties>
 
     <dependencyManagement>
@@ -138,7 +138,7 @@
         <dependency>
             <groupId>org.apache.pdfbox</groupId>
             <artifactId>pdfbox</artifactId>
-            <version>3.0.3</version>
+            <version>3.0.8</version>
         </dependency>
 
         <!-- Production file storage: Cloudflare R2 (S3-compatible API) -->
